@@ -44,8 +44,9 @@ re-reading it. Match the surrounding code; do not introduce a competing style.
   `options`, `config`, `create(parent, options)`, `destroy()`. Reuse these; do
   not coin synonyms.
 - **Uniform shapes.** New plugins follow the existing plugin layout
-  (`index.ts` + `prefs.ts` + `index.md`, helpers beside them). New options are
-  validated in the same place and style as existing ones.
+  (`index.ts` + `prefs.ts` + `README.md` + the `index.md` table of contents,
+  helpers beside them). New options are validated in the same place and style as
+  existing ones.
 - **Formatting and lint are not optional.** Run the project formatter/typecheck;
   do not hand-format one file differently.
 
