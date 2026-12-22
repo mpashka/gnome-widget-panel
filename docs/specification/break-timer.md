@@ -111,40 +111,46 @@ The daily counter resets when **any** of these happens:
    work that runs past midnight is the same working day, and a counter that
    emptied at 00:00 would excuse exactly the session that most needs the
    warning.
-2. **A long absence.** At least *end the day after* away from the keyboard,
-   default **6 hours** (0 disables this rule). This covers a night's sleep on a
-   machine that is never switched off. Because time away adds up across brief
-   touches, it is not one unbroken stretch: an afternoon of long meetings and
-   errands — stretches of 20 minutes or more each, with no more than a few
-   minutes at the keyboard between them — can add up to it too. That is the
-   trade-off for a night the widget recognises; set *end the day after* above
-   the longest such day you expect.
+2. **A night's sleep.** A pause of at least *shortest sleep that ends the day*
+   (default **4 hours**, 0 disables this rule) that **began between the night
+   hours** — default **22:00 to 07:00**. This is what starts a new day on a
+   machine that is never switched off, and it is deliberately a clock rule, not
+   an amount of absence: a night is a night because of when it happened, not
+   because of how long you were gone.
 
-   The absence does not have to be one unbroken stretch. A machine left on
-   overnight sees a key or the mouse touched now and then — a cat, a bumped
-   desk, a glance at the clock — and each touch used to start the count again,
-   so the counter stayed red for days. Now:
+   What follows from it, in the order it tends to surprise:
 
-   - a **burst of input of up to 5 minutes** does not interrupt the absence:
-     the time away on either side of it adds up. A burst is the time you are
-     actually at the keyboard: two touches eight minutes apart are two bursts,
-     not an eight-minute one;
-   - a **longer burst** is a return to work, and the count starts over;
-   - only stretches of at least **20 minutes** away count towards it. Shorter
-     pauses are part of working: a day of watching a training video or
-     reading, with a key pressed every 5–20 minutes, never adds up to an
-     absence;
-   - a **suspended** machine is away for as long as it slept;
-   - a touch in the middle of an absence is not work: it neither starts the
-     new day nor adds to it. The day starts when a burst longer than 5 minutes
-     shows you are back — at that burst's first second, and its minutes count.
+   - a pause that begins **before** the night hour counts from that hour: you
+     stop at 21:59, the four hours are up at 02:00 — not at 01:59;
+   - a pause that begins **after** the morning hour never ends the day, however
+     long it runs. Away from 07:01 until the evening? Still the same working
+     day. That is the point: an afternoon of meetings and errands is part of a
+     working day, and only the night ends one;
+   - a pause that begins **before** the morning hour does end the day, even
+     though it finishes long after it: away from 06:40, back at 10:51 — a new
+     day, started at 10:51;
+   - the rule repeats through the night. Stop at 00:30, look in on the machine
+     at 02:00 for ten minutes, sleep until 08:00: the ten minutes are a return
+     to work, the four hours start again from 02:10, and the morning is a new
+     day all the same;
+   - **touching the machine every three hours all night means the day never
+     ended** — and that is the answer the rule gives on purpose: nobody who did
+     that has slept;
+   - only a real touch interrupts the night. A nudged mouse or a key pressed to
+     wake the screen — up to 3 seconds of input with a couple of minutes of
+     quiet on either side — leaves the pause standing;
+   - a **suspended** machine is away for as long as it slept, and a **locked**
+     screen is no different: the panel is destroyed on lock, and the night is
+     read back from the clock when the screen comes back;
+   - a touch in the middle of an absence is not work: it neither starts the new
+     day nor adds to it. The day starts when a burst longer than 5 minutes shows
+     you are back — at that burst's first second, and its minutes count.
 
-   So 2½ h away, a 30-second touch, 3 h, a bump, 2 h, a minute, 2 h ends the
-   day by morning; a lunch hour between two stretches of work never does. When
-   the reset comes after today's end of the working day (you left at 14:00, the
-   day ends at 23:00), the new day is tomorrow's, exactly as with *Start a new
-   day* below — also when the reset is noticed only as the screen is
-   unlocked.
+   When the new day starts after today's end of the working day (you were away
+   from 06:50 and came back at 22:30), it is tomorrow's day, exactly as with
+   *Start a new day* below — also when the night is noticed only as the screen
+   is unlocked.
+
 3. **You say so.** *Start a new day* in the widget's right-click menu — for a
    morning the widget could not recognise by itself, or simply a fresh start.
    It asks nothing and happens at once: today's counter, the day's start and
@@ -167,7 +173,7 @@ wipes it, so the counters are stored along with the boot and the moment they
 were last updated, and restored on start:
 
 - The daily counter is restored when the store belongs to the current boot and
-  the gap since the save is shorter than the long-absence rule; otherwise it
+  the gap since the save was not a night's sleep; otherwise it
   starts at zero.
 - With it go **when the working day started** and **how long tonight's
   end-of-day window was put off**, under the same rule: changing a setting
@@ -327,7 +333,7 @@ happens to be up at that moment gives way to the window.
 The postponement is wall-clock, not activity: ten minutes away from the keyboard
 still ends in ten minutes, and the window is waiting when you sit back down —
 however little you typed meanwhile. It survives a rebuild of the widget (see
-the persistence above). A new working day (a reboot, the long absence rule, or
+the persistence above). A new working day (a reboot, the night rule, or
 *Start a new day*) forgets it.
 
 ## Pausing the timers

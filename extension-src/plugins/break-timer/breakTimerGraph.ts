@@ -32,7 +32,7 @@ import {renderTemplate} from '../../tooltipTemplate.js';
 import {applyRotation, drawingBox} from '../../panelRotation.js';
 import {BreakReminderUi} from './breakTimerReminder.js';
 import {
-    DEFAULT_DAILY_IDLE_RESET_HOURS,
+    normalizeNight,
     advance,
     createState,
     dayAnchor,
@@ -90,7 +90,7 @@ const PAUSE_REASON = 'Break timer paused: keep the screen awake meanwhile';
 // Why a working day started over, as the journal line says it. One line a day
 // at most, and the only trace of a reset that happened while nobody watched.
 const DAY_RESET_LOG = {
-    absence: 'idle accumulated past "end the day after"',
+    night: 'a night\'s sleep between the night hours',
     boot: 'the computer was switched on',
     manual: '"Start a new day" from the menu',
     break: 'idle for the daily timer\'s own break length',
@@ -125,9 +125,7 @@ export const BreakTimerGraph = GObject.registerClass(
             this._rotateDir = 'right';
 
             this._timers = normalizeTimers(options.timers);
-            this._dailyIdleResetSeconds = Math.max(0, Math.round(
-                toNumber(options.dailyResetHours, DEFAULT_DAILY_IDLE_RESET_HOURS) * 3600
-            ));
+            this._night = normalizeNight(options);
             this._pauseMinutes = normalizePauseMinutes(options.pauseMinutes);
             this._dayEnd = normalizeDayEnd(options);
             this._messageAnchor = normalizeAnchor(options.messageAnchor);
@@ -160,6 +158,7 @@ export const BreakTimerGraph = GObject.registerClass(
             this._tickedAt = 0;
             // The last local dates _localDay() worked out.
             this._localDays = [];
+            this._nightWindow = null;
             this._bootId = null;
 
             // Capability check: Meta.IdleMonitor may be unavailable in some Shell
@@ -245,6 +244,42 @@ export const BreakTimerGraph = GObject.registerClass(
             };
         }
 
+        // The nights a pause running at `now` could have been slept in: the
+        // latest one whose hour has struck and the one before it (a pause that
+        // began in yesterday's night is judged by yesterday's night, hours after
+        // it closed). Built with GLib.DateTime so the hours stay wall-clock
+        // hours across a daylight-saving change, and kept until `now` leaves the
+        // latest night, so the tick pays nothing for it.
+        _nightAt(now) {
+            const cached = this._nightWindow;
+            if (cached && now >= cached.nights[0].fromAt && now < cached.nextFromAt)
+                return cached.input;
+            try {
+                const at = (base, minutes) => GLib.DateTime.new_local(
+                    base.get_year(), base.get_month(), base.get_day_of_month(),
+                    Math.floor(minutes / 60), minutes % 60, 0
+                ).to_unix();
+                const {fromMinutes, untilMinutes, sleepSeconds} = this._night;
+                const date = GLib.DateTime.new_from_unix_local(now);
+                const base = now >= at(date, fromMinutes) ? date : date.add_days(-1);
+                const nightOn = day => ({
+                    fromAt: at(day, fromMinutes),
+                    untilAt: at(untilMinutes > fromMinutes ? day : day.add_days(1), untilMinutes),
+                });
+                const nights = [nightOn(base), nightOn(base.add_days(-1))];
+                this._nightWindow = {
+                    nights,
+                    nextFromAt: at(base.add_days(1), fromMinutes),
+                    input: {nights, nightSleepSeconds: sleepSeconds},
+                };
+                return this._nightWindow.input;
+            } catch (error) {
+                logError(error, 'break-timer: could not work out the night');
+                return {nights: [], nightSleepSeconds: 0};
+            }
+        }
+
+
         // The local date containing `seconds`, as the epoch seconds the rules
         // need. The tick asks every second; GLib.DateTime is built only when
         // the date changes (the running day's and today's are kept), so an
@@ -312,10 +347,10 @@ export const BreakTimerGraph = GObject.registerClass(
                 canInterrupt: this._canInterrupt(),
                 inhibited: this._inhibited,
                 now,
-                dailyIdleResetSeconds: this._dailyIdleResetSeconds,
                 dayEndAt: this._dayEndAt(),
                 sleptSeconds,
                 ...this._calendar(now),
+                ...this._nightAt(now),
             };
             this._state = advance(this._state, this._timers, input);
             if (this._state.dayReset)
@@ -613,8 +648,8 @@ export const BreakTimerGraph = GObject.registerClass(
                 const context = {
                     bootId,
                     now,
-                    dailyIdleResetSeconds: this._dailyIdleResetSeconds,
                     ...this._calendar(now),
+                    ...this._nightAt(now),
                 };
                 const day = restoreDay(stored, context);
                 // The ticks before this answer arrived may have started a

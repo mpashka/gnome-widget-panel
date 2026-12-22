@@ -78,11 +78,11 @@ Tests import the compiled output from `../extension/` (a build artifact), so the
 - `breakTimerState.test.mjs` — the gi-free break-timer rules from
   [`../extension-src/plugins/break-timer/breakTimerState.ts`](../extension-src/plugins/break-timer/breakTimerState.ts):
   defaults and normalization, activity accumulation, idle-based resets (a longer
-  break resets the shorter timers), the daily counter's boot/long-absence rules
+  break resets the shorter timers), the daily counter's boot and night rules
   (including a night of idle stretches broken by brief touches, and a burst of
   real work that restarts the count, a day of input every 5 min that never
   resets, a suspend, a stray touch after a 23:00 reset that must not start the
-  day, two night touches eight minutes apart, the absence count
+  day, a real night touch restarting the four hours, the held touch
   across a rebuild, the next-date anchor of a late new day, the reported reset reason),
   *Start a new day*, the withdrawn window once the day is no longer over, the evening's single
   window (past the limit, postponing it raises no limit message and it returns

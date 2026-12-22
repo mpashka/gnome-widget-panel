@@ -56,21 +56,25 @@ interaction here you cannot skip.
   deliberate: idle seconds are not counted, so the daily limit measures a real
   day's work spread over a longer, more irregular stretch.
 - **When does it start again?** Switching the computer on always starts a new
-  day, and so does a long absence — **end the day after** hours away from the
-  keyboard, 6 h by default, 0 to disable. Nothing else resets it by itself:
+  day, and so does a night's sleep: a pause of at least **shortest sleep that
+  ends the day** (4 h by default, 0 to disable) that began between the **night
+  hours** (22:00 to 07:00 by default). Nothing else resets it by itself:
   not a micro break, not a rest break, not dismissing the message, not
   restarting GNOME Shell. The reasoning is in
   [`../../break-timer.md`](../../break-timer.md#resetting-the-daily-counter).
 - **I leave the machine on overnight and the bar is still red in the
-  morning.** Brief touches in the night — a cat, a bumped desk, a glance at the
-  clock — no longer restart the absence: bursts of input up to 5 minutes long
-  are ignored and the time away on either side adds up, so the morning starts a
-  new day by itself. If it still has not (you worked late into the night, say),
-  **right-click the widget → *Start a new day***: **two clicks**, no question
-  asked, today's counter and tonight's window start over.
-- **Work that runs past midnight.** Still the same working day — the counter has
-  no wall-clock boundary, because a counter that emptied at 00:00 would excuse
-  exactly the session that most needs the warning.
+  morning.** A night is read off the clock, not off how long you were gone: four
+  hours of quiet that began between 22:00 and 07:00 start a new day, and a
+  nudged mouse does not interrupt them. Looking in on the machine for ten
+  minutes at 02:00 simply starts those four hours again — but touching it every
+  three hours all night means the day never ended, which is the honest answer.
+  When the widget has it wrong anyway, **right-click the widget → *Start a new
+  day***: **two clicks**, no question asked, today's counter and tonight's
+  window start over.
+- **Work that runs past midnight.** Still the same working day — the night
+  begins at your last input, and midnight by itself resets nothing: a counter
+  that emptied at 00:00 would excuse exactly the session that most needs the
+  warning.
 - **A lunch break is not the end of the day.** Which is why the daily counter
   ignores the idle rule the other timers use.
 

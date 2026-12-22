@@ -291,7 +291,7 @@ quiet hour shows.
   or fullscreen screen.
   Once that hour has come, the window is all the daily limit says — no second
   "limit reached" message beside it or after answering it. The daily counter
-  starts over on a new boot or a long absence, which brief touches in the night
+  starts over on a new boot or a night's sleep, which brief touches in the night
   (bursts under 5 minutes) no longer interrupt. The counters, the day's start
   and tonight's answer survive a shell restart.
 - **Interactions:** hover shows each timer as `name: elapsed/limit`; overdue

@@ -158,14 +158,12 @@ export interface AwayReport {
 }
 
 /**
- * Bookkeeping of the long absence that ends the working day. A machine left on
- * overnight sees a key or the mouse touched now and then — a cat, a bumped
- * desk, a glance at the clock — and a rule that wanted one unbroken idle period
- * never fired on it. So the absence is counted across short bursts of input.
+ * Bookkeeping of an absence under way, so that a touch inside it is not read as
+ * a working minute: a machine left on overnight sees a key or the mouse touched
+ * now and then — a cat, a bumped desk, a glance at the clock. What ends the
+ * working day is the night (`nightEndedDay`), not this.
  */
 export interface AbsenceTracker {
-    /** Idle seconds counted towards the current absence. */
-    idleSeconds: number;
     /** The idle reading of the previous tick, to see how much a stretch grew. */
     lastIdleSeconds: number;
     /**
@@ -176,9 +174,9 @@ export interface AbsenceTracker {
     /** Wall-clock second the current burst began at. */
     burstStartedAt: number;
     /**
-     * An absence is under way: a stretch counted and no burst has yet proved a
-     * return to work. Daily activity is held meanwhile, so a touch in the night
-     * neither starts the day nor adds to it.
+     * An absence is under way: a long idle stretch seen and no burst has yet
+     * proved a return to work. Daily activity is held meanwhile, so a touch in
+     * the night neither starts the day nor adds to it.
      */
     away: boolean;
     /** Daily activity of the current burst, held while `away`. */
@@ -189,7 +187,7 @@ export interface AbsenceTracker {
  * Why the working day started over; the widget writes it to the journal.
  * `break` is the daily timer's own break length, when one is configured.
  */
-export type DayResetReason = 'absence' | 'boot' | 'manual' | 'break';
+export type DayResetReason = 'night' | 'boot' | 'manual' | 'break';
 
 export interface TickInput {
     idleSeconds: number;
@@ -205,10 +203,15 @@ export interface TickInput {
     /** Wall-clock epoch seconds; only the manual pause deadline reads it. */
     now: number;
     /**
-     * Absence that ends the working day and resets the daily counter, counted
-     * across short bursts of input (`trackAbsence`); 0 = off.
+     * The nights a pause running now could have been slept in: the latest one
+     * whose hour has struck and the one before it, since a pause that began in
+     * yesterday's night is judged by yesterday's night. The widget computes the
+     * instants — only it knows the local time zone and the local date — so these
+     * rules stay plain arithmetic. An empty list or a sleep of 0 switches the
+     * rule off.
      */
-    dailyIdleResetSeconds: number;
+    nights: NightWindow[];
+    nightSleepSeconds: number;
     /**
      * Wall-clock epoch second of today's "stop working" time, or 0 when that
      * limit is switched off. The widget computes it (only it knows the local
@@ -251,8 +254,7 @@ export interface StoredState {
      * plus the gap since the save, not the gap alone.
      */
     idleSeconds?: number;
-    /** `absence.idleSeconds` and `absence.away`, so a rebuild keeps the night. */
-    absenceIdleSeconds?: number;
+    /** `absence.away`, so a rebuild knows it interrupted an absence. */
     absenceAway?: boolean;
 }
 
@@ -286,22 +288,30 @@ export const DAY_END_WRAP_UP_SECONDS = 10 * 60;
 // The lengths its menu offers beyond that, in minutes.
 export const DAY_END_POSTPONE_MINUTES = [20, 30, 60];
 
-export const DEFAULT_DAILY_IDLE_RESET_HOURS = 6;
+/**
+ * The night: the hours a night's sleep has to fall into, as minutes since local
+ * midnight, and the shortest sleep that ends a working day. A pause of
+ * `DEFAULT_NIGHT_SLEEP_HOURS` that began inside the window is the night — see
+ * `nightEndedDay`. The window spans midnight, which is why it is two numbers
+ * and not a length.
+ */
+export const DEFAULT_NIGHT_FROM_MINUTES = 22 * 60;
+export const DEFAULT_NIGHT_UNTIL_MINUTES = 7 * 60;
+export const DEFAULT_NIGHT_SLEEP_HOURS = 4;
 
 /**
- * The longest burst of input that does not interrupt a long absence, and the
- * shortest idle stretch that counts towards one. A night of a cat on the desk
- * or a glance at a notification stays one absence; five minutes of real work
- * is a return, and the count starts over.
+ * The longest burst of input that does not interrupt an absence. A glance at a
+ * notification leaves the absence standing; five minutes of real work is a
+ * return to the keyboard, and the daily activity held meanwhile is counted
+ * after all.
  */
 export const ABSENCE_BURST_SECONDS = 5 * 60;
 
 /**
- * The shortest idle stretch that counts towards a long absence. Deliberately
+ * The shortest idle stretch that means an absence is under way. Deliberately
  * well above the burst cap: a working day spent watching a training video or
  * reading, with a key pressed every 5–20 minutes, is not an absence, while the
- * stretches of a night are hours long. Twenty minutes keeps that day intact
- * and costs a night at most a few short stretches.
+ * stretches of a night are hours long.
  */
 export const ABSENCE_STRETCH_SECONDS = 20 * 60;
 
@@ -364,6 +374,69 @@ export function normalizeDayEnd(options: {
         ? Math.min(24 * 60 - 1, Math.max(0, raw))
         : DEFAULT_DAY_END_MINUTES;
     return {enabled: options?.dayEndEnabled === true, minutes};
+}
+
+
+/** One night: the wall-clock seconds its hours struck and will strike. */
+export interface NightWindow {
+    fromAt: number;
+    untilAt: number;
+}
+
+
+/** The night as the widget reads it out of its options. */
+export interface NightConfig {
+    /** Minutes since local midnight; the window spans midnight when from > until. */
+    fromMinutes: number;
+    untilMinutes: number;
+    /** The sleep that ends a working day; 0 switches the rule off. */
+    sleepSeconds: number;
+}
+
+
+export function normalizeNight(options: {
+    nightFromMinutes?: unknown;
+    nightUntilMinutes?: unknown;
+    nightSleepHours?: unknown;
+}): NightConfig {
+    const minutes = (value: unknown, fallback: number): number => {
+        const raw = Math.round(Number(value));
+        return Number.isFinite(raw) ? Math.min(24 * 60 - 1, Math.max(0, raw)) : fallback;
+    };
+    const hours = Number(options?.nightSleepHours);
+    return {
+        fromMinutes: minutes(options?.nightFromMinutes, DEFAULT_NIGHT_FROM_MINUTES),
+        untilMinutes: minutes(options?.nightUntilMinutes, DEFAULT_NIGHT_UNTIL_MINUTES),
+        sleepSeconds: Math.round(
+            (Number.isFinite(hours) && hours >= 0 ? hours : DEFAULT_NIGHT_SLEEP_HOURS) * 3600
+        ),
+    };
+}
+
+
+/**
+ * Has a night's sleep ended the working day? `awaySeconds` is the pause so far —
+ * the jitter-tolerant away stretch, a suspend included. Inside each night
+ * offered, the pause counts from the night's opening hour when it began before
+ * it, so an evening that trails off into the night is still a night's sleep; it
+ * has to begin before that night's morning hour, which is why a pause that
+ * starts after the morning never ends a day, however long it runs. The answer
+ * does not depend on when it is asked: a pause judged by last night still
+ * answers yes hours later, which is what the restore after a locked night asks.
+ */
+export function nightEndedDay(
+    input: {now: number; nights: NightWindow[]; nightSleepSeconds: number},
+    awaySeconds: number
+): boolean {
+    if (input.nightSleepSeconds <= 0)
+        return false;
+    const pauseStart = input.now - Math.max(0, awaySeconds);
+    return (input.nights ?? []).some(({fromAt, untilAt}) => {
+        if (fromAt <= 0 || untilAt <= 0)
+            return false;
+        const began = Math.max(pauseStart, fromAt);
+        return began < untilAt && input.now - began >= input.nightSleepSeconds;
+    });
 }
 const PAUSE_MINUTES_RANGE: readonly [number, number] = [1, 8 * 60];
 
@@ -571,7 +644,6 @@ function createAwayStretch(): AwayStretch {
 
 function createAbsence(): AbsenceTracker {
     return {
-        idleSeconds: 0,
         lastIdleSeconds: 0,
         burstSeconds: 0,
         burstStartedAt: 0,
@@ -934,13 +1006,8 @@ export function advance(
     const touching = next.awayStretch.touchTicks > 0;
 
     trackAbsence(next, input);
-    if (input.dailyIdleResetSeconds > 0
-        && next.absence.idleSeconds >= input.dailyIdleResetSeconds) {
-        resetDay(next, 'absence', input);
-        // The absence has done its work; whatever follows is counted afresh, so
-        // the reset fires once and not on every tick of the rest of the night.
-        next.absence.idleSeconds = 0;
-    }
+    if (nightEndedDay(input, away))
+        resetDay(next, 'night', input);
 
     for (const timer of timers) {
         if (!timer.enabled)
@@ -1124,14 +1191,13 @@ function endAwayStretch(
 
 
 /**
- * Count one tick of the long absence that ends the working day. Idle stretches
- * of at least `ABSENCE_STRETCH_SECONDS` count in full, and so does a suspend
- * that long (`sleptSeconds`); bursts of input between them do not break the
- * count as long as the input itself spans no more than `ABSENCE_BURST_SECONDS`;
- * a longer burst is a return to work, and the count starts over. While away,
- * the daily activity of a burst is held: a short burst is dropped with the
- * next stretch, a return releases it into the daily counter and the day starts
- * where that burst began. Mutates `state` — the clone inside `advance`.
+ * Follow one tick of an absence. An idle stretch of at least
+ * `ABSENCE_STRETCH_SECONDS`, or a suspend that long (`sleptSeconds`), means one
+ * is under way; input whose span stays within `ABSENCE_BURST_SECONDS` is a touch
+ * and leaves it standing, a longer burst is a return to work. While away, the
+ * daily activity of a burst is held: a short burst is dropped with the next
+ * stretch, a return releases it into the daily counter and the day starts where
+ * that burst began. Mutates `state` — the clone inside `advance`.
  */
 function trackAbsence(state: BreakTimerState, input: TickInput): void {
     const absence = state.absence;
@@ -1140,24 +1206,18 @@ function trackAbsence(state: BreakTimerState, input: TickInput): void {
     absence.lastIdleSeconds = idle;
     const slept = Math.max(0, input.sleptSeconds ?? 0);
     if (slept >= ABSENCE_STRETCH_SECONDS) {
-        // The suspend is the stretch. An idle reading that also kept growing
-        // through it must not count the same time twice, hence `last = idle`.
-        countStretch(absence, slept);
+        markAway(absence);
         if (idle >= ABSENCE_STRETCH_SECONDS)
             return;
     } else if (idle >= ABSENCE_STRETCH_SECONDS) {
-        // On its first tick all of the stretch counts, afterwards what it grew
-        // by. A reading below the last one means input came and went within one
-        // tick — a new stretch, counted from its start.
-        const continuing = last >= ABSENCE_STRETCH_SECONDS && idle >= last;
-        countStretch(absence, continuing ? idle - last : idle);
+        markAway(absence);
         return;
     }
     if (idle >= ABSENCE_BURST_SECONDS) {
-        // A gap of 5–20 minutes neither counts towards the absence nor belongs
-        // to the burst: two touches eight minutes apart at night are two short
-        // bursts, not an eight-minute return to work. The ticks counted while
-        // this gap was still short come off again.
+        // A gap of 5–20 minutes belongs to neither side: two touches eight
+        // minutes apart at night are two short bursts, not an eight-minute
+        // return to work. The ticks counted while this gap was still short come
+        // off again.
         if (last < ABSENCE_BURST_SECONDS)
             absence.burstSeconds = Math.max(0, absence.burstSeconds - last);
         return;
@@ -1169,7 +1229,6 @@ function trackAbsence(state: BreakTimerState, input: TickInput): void {
     // since the latest input not yet.
     if (absence.burstSeconds - idle <= ABSENCE_BURST_SECONDS)
         return;
-    absence.idleSeconds = 0;
     if (!absence.away)
         return;
     absence.away = false;
@@ -1182,8 +1241,7 @@ function trackAbsence(state: BreakTimerState, input: TickInput): void {
 }
 
 
-function countStretch(absence: AbsenceTracker, seconds: number): void {
-    absence.idleSeconds += seconds;
+function markAway(absence: AbsenceTracker): void {
     absence.away = true;
     absence.burstSeconds = 0;
     absence.heldSeconds = 0;
@@ -1219,7 +1277,7 @@ function resetDay(
 /**
  * "Start a new day" from the menu: the daily counter, the day's start, tonight's
  * postponement and any daily reminder all start over, and so does the absence
- * count. The deliberate twin of the automatic reset, for a morning the widget
+ * bookkeeping. The deliberate twin of the night rule, for a morning the widget
  * could not recognise by itself. Pressed after today's "stop working" time,
  * the new day belongs to tomorrow's date (`nextDayAnchor`), so tonight's window
  * does not come straight back; pressed before it, today stays the day.
@@ -1367,7 +1425,6 @@ export function serializeState(
         dayEndSnoozedUntil: state.dayEndSnoozedUntil ?? 0,
         dayAnchorAt: state.dayAnchorAt ?? 0,
         idleSeconds: Math.round(state.absence?.lastIdleSeconds ?? 0),
-        absenceIdleSeconds: state.absence?.idleSeconds ?? 0,
         absenceAway: state.absence?.away === true,
     };
 }
@@ -1376,20 +1433,22 @@ export function serializeState(
 interface RestoreContext {
     bootId: string;
     now: number;
-    dailyIdleResetSeconds: number;
+    /** The nights as in `TickInput`: the locked night comes through here. */
+    nights: NightWindow[];
+    nightSleepSeconds: number;
     /** The calendar `nextDayAnchor` reads, as in `TickInput`. */
     todayDayEndAt?: number;
     tomorrowAt?: number;
 }
 
 
-// A stored state this version can read, the seconds since it was saved, and
-// how long the user has been away by now — the gap plus the idle already
-// running at the save; null for a foreign or damaged store.
+// A stored state this version can read, and how long the user has been away by
+// now — the gap since the save plus the idle already running at it; null for a
+// foreign or damaged store.
 function readStored(
     stored: unknown,
     now: number
-): {state: StoredState; gap: number; away: number} | null {
+): {state: StoredState; away: number} | null {
     const state = stored as StoredState | null;
     if (!state || typeof state !== 'object' || state.schema !== STORE_SCHEMA)
         return null;
@@ -1397,36 +1456,21 @@ function readStored(
     if (!Number.isFinite(savedAt))
         return null;
     const gap = Math.max(0, now - savedAt);
-    return {state, gap, away: gap + Math.max(0, toNumber(state.idleSeconds, 0))};
+    return {state, away: gap + Math.max(0, toNumber(state.idleSeconds, 0))};
 }
 
 
-// The stored absence count with the time away since added — it counts like
-// any idle stretch once long enough. A stretch already long at the save was
-// counted up to it, so only the gap is new; otherwise the whole stretch is.
-function storedAbsenceSeconds(state: StoredState, gap: number, away: number): number {
-    const stored = Math.max(0, toNumber(state.absenceIdleSeconds, 0));
-    if (away - gap >= ABSENCE_STRETCH_SECONDS)
-        return stored + gap;
-    return stored + (away >= ABSENCE_STRETCH_SECONDS ? away : 0);
-}
-
-
-// Does the stored working day go on? Not after a reboot, and not after a gap
-// that is itself — or completes — a long absence. `null` when it does,
-// otherwise why not.
+// Does the stored working day go on? Not after a reboot, and not when the gap
+// since the save — the pause the panel slept through, the screen locks minutes
+// into it — was a night's sleep. `null` when it does, otherwise why not.
 function storedDayEnded(
     state: StoredState,
-    gap: number,
     away: number,
     context: RestoreContext
 ): DayResetReason | null {
     if (state.bootId !== context.bootId)
         return 'boot';
-    const reset = context.dailyIdleResetSeconds;
-    if (reset > 0 && (away >= reset || storedAbsenceSeconds(state, gap, away) >= reset))
-        return 'absence';
-    return null;
+    return nightEndedDay(context, away) ? 'night' : null;
 }
 
 
@@ -1435,8 +1479,7 @@ function storedDayEnded(
  * the idle already running at it, since the screen locks minutes into an
  * absence — is time away from the keyboard, so it is read as a break: micro
  * and rest survive only an absence shorter than their own break, and the daily
- * counter survives only within the same boot and short of the long-absence
- * reset.
+ * counter survives only within the same boot and short of a night's sleep.
  */
 export function restoreElapsed(
     stored: unknown,
@@ -1447,7 +1490,7 @@ export function restoreElapsed(
     const read = readStored(stored, context.now);
     if (!read)
         return fresh;
-    const {state, gap, away} = read;
+    const {state, away} = read;
     const elapsed = (state.elapsed ?? {}) as Record<string, unknown>;
 
     for (const timer of timers) {
@@ -1455,7 +1498,7 @@ export function restoreElapsed(
         if (!Number.isFinite(value) || value < 0)
             continue;
         if (timer.name === 'daily') {
-            if (!storedDayEnded(state, gap, away, context))
+            if (!storedDayEnded(state, away, context))
                 fresh.daily = value;
             continue;
         }
@@ -1467,12 +1510,12 @@ export function restoreElapsed(
 
 
 /**
- * The working day's anchor to start from after a restart: when it began, the
- * day chosen by "Start a new day", how long tonight's end-of-day window was put
- * off, and the long-absence count so far (the gap since the save added). They live and die with the
- * daily counter (`restoreElapsed`) — a reboot or a long gap drops them. `reset`
- * says why a stored day that had begun was dropped, for the journal; null when
- * it goes on or there was nothing to drop.
+ * The working day's anchor to start from after a restart: when it began, the day
+ * chosen by "Start a new day", how long tonight's end-of-day window was put off,
+ * and whether an absence was under way. They live and die with the daily counter
+ * (`restoreElapsed`) — a reboot or a night's sleep drops them. `reset` says why a
+ * stored day that had begun was dropped, for the journal; null when it goes on or
+ * there was nothing to drop.
  */
 export function restoreDay(
     stored: unknown,
@@ -1481,23 +1524,23 @@ export function restoreDay(
     dayStartedAt: number;
     dayEndSnoozedUntil: number;
     dayAnchorAt: number;
-    absence: {idleSeconds: number; away: boolean};
+    absence: {away: boolean};
     reset: DayResetReason | null;
 } {
     const none = {
         dayStartedAt: 0,
         dayEndSnoozedUntil: 0,
         dayAnchorAt: 0,
-        absence: {idleSeconds: 0, away: false},
+        absence: {away: false},
         reset: null,
     };
     const read = readStored(stored, context.now);
     if (!read)
         return none;
-    const {state, gap, away} = read;
+    const {state, away} = read;
     const dayStartedAt = Math.max(0, toNumber(state.dayStartedAt, 0));
     const daily = Math.max(0, toNumber(state.elapsed?.daily, 0));
-    const ended = storedDayEnded(state, gap, away, context);
+    const ended = storedDayEnded(state, away, context);
     // A day that ended while the widget was away starts now, and after
     // today's "stop working" time it is tomorrow's — exactly as a reset seen
     // by the tick would make it. The panel is rebuilt on every unlock, so a
@@ -1513,10 +1556,7 @@ export function restoreDay(
         dayStartedAt,
         dayEndSnoozedUntil: Math.max(0, toNumber(state.dayEndSnoozedUntil, 0)),
         dayAnchorAt: Math.max(0, toNumber(state.dayAnchorAt, 0)),
-        absence: {
-            idleSeconds: storedAbsenceSeconds(state, gap, away),
-            away: state.absenceAway === true || away >= ABSENCE_STRETCH_SECONDS,
-        },
+        absence: {away: state.absenceAway === true || away >= ABSENCE_STRETCH_SECONDS},
         reset: null,
     };
 }

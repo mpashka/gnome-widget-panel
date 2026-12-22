@@ -111,59 +111,67 @@ is alive and feeds `advance()`:
   is known about stretches under 120 s: they are not logged, by design, because
   none of them resets a break.
 - **Daily reset:** the daily counter has no idle break. It resets when the boot
-  id changes (the machine was switched on again), after a long absence of
-  `dailyResetHours` (default 6 h), or from the menu's *Start a new day*
-  (`startNewDay()`). The graph writes one journal line per actual reset with
-  its reason (`break-timer: a new working day — …`). The reason comes from the
-  rules: every transition sets `state.dayReset` (`absence`, `manual`, or
-  `break` when a daily `breakSeconds` is configured), only when a day had
-  begun; the boot reset comes from `restoreDay().reset`.
+  id changes (the machine was switched on again), after a night's sleep (below),
+  or from the menu's *Start a new day* (`startNewDay()`). The graph writes one
+  journal line per actual reset with its reason (`break-timer: a new working day
+  — …`). The reason comes from the rules: every transition sets
+  `state.dayReset` (`night`, `manual`, or `break` when a daily `breakSeconds` is
+  configured), only when a day had begun; the boot reset comes from
+  `restoreDay().reset`.
 
-### The long absence across sporadic input (gwp-344)
+### The night that ends the working day (gwp-344)
 
-A machine left on overnight sees a key or the mouse now and then, and each
-touch zeroes Mutter's idle time; a rule that wanted one continuous idle of
-`dailyResetHours` never fired, and the counter stayed red for days.
-`trackAbsence()` (in `advance()`) keeps `state.absence`
-(`{idleSeconds, lastIdleSeconds, burstSeconds, burstStartedAt, away,
-heldSeconds}`) instead:
+What ends a working day on a machine that is never switched off is **a night's
+sleep**, and a night is defined by the clock: a pause of at least
+`nightSleepHours` (default 4 h) that **began between** `nightFromMinutes` and
+`nightUntilMinutes` (default 22:00 and 07:00). The first attempt counted an
+amount of absence instead — nine hours added up across five-minute bursts — and
+it failed on real nights twice over: a night from 00:30 to 08:00 never reached
+nine hours, and the first five minutes of morning work threw the whole count
+away (`absence.idleSeconds = 0`), so the morning opened on yesterday's day.
 
-- an idle stretch of at least `ABSENCE_STRETCH_SECONDS` (20 min) counts in
-  full — on its first tick the whole reading, afterwards what it grew by since
-  the last tick (`lastIdleSeconds`). Shorter idle never counts: twenty minutes
-  is well above the 5-minute burst cap, so a day with a key pressed every
-  5–20 minutes (a training video) is not an absence;
-- a suspend counts the same way: the graph passes the wall-clock gap since the
-  previous tick as `input.sleptSeconds`; an idle reading that also grew through
-  the suspend is re-based (`lastIdleSeconds = idle`) so it is not counted twice;
-- after a stretch ends, `burstSeconds` counts the ticks while the idle reading
-  is under 5 min; when it reaches 5 min the ticks of that gap come off again,
-  so a gap of 5–20 min neither counts towards the absence nor extends the burst
-  (two night touches eight minutes apart are two bursts). `burstSeconds −
-  idleSeconds` is then the burst's input span up to the latest input. Over `ABSENCE_BURST_SECONDS` (5 min) it is a return to work and
-  the count drops to 0; up to that, the next stretch adds on;
-- while `away` (a stretch counted, no return yet) the daily activity of a burst
-  is held in `heldSeconds` instead of `elapsed.daily`, and `dayStartedAt` is not
-  set: a stray touch at 23:30 must not make that the day's start, or the next
-  morning's deadline is yesterday's. A return releases the held seconds and
-  sets `dayStartedAt` to `burstStartedAt`; a short burst's held seconds are
-  dropped by the next stretch;
-- when the count reaches `dailyIdleResetSeconds` the daily timer resets and the
-  count goes back to 0, so the reset fires once rather than on every tick of
-  the rest of the night (which would also eat the first minutes of the morning).
+`nightEndedDay()` is the whole rule, and it is pure arithmetic:
 
-The absence count and `away` are stored with the day fields
-(`absenceIdleSeconds`, `absenceAway`) and restored by `restoreDay()` under the
-same rule, with the gap since the save added when it is itself a stretch (and a
-stored count that the gap completes ends the day, `reset: 'absence'`); so a
-rebuild in the night does not start the count over. The graph also makes its
-state with the current idle reading (`createState(idleSeconds)` seeds
-`absence.lastIdleSeconds`), so a stretch already running when it is rebuilt is
-counted from there on, not again from its start.
+- the pause it judges is `away` — the jitter-tolerant `awayStretch.seconds`, a
+  suspend included — so a nudged mouse (up to `AWAY_TOUCH_SECONDS` of input with
+  `AWAY_TOLERANCE_MIN_SECONDS` of quiet either side) does not restart the night,
+  while a real touch does;
+- inside each night offered, the pause counts from the night's opening hour when
+  it began before it (stop at 21:59, the four hours are up at 02:00), and it has
+  to begin before that night's morning hour — which is why a pause starting at
+  07:01 never ends a day, however long it runs;
+- `input.nights` carries **two** nights: the latest one whose hour has struck and
+  the one before it. That is what makes the answer independent of when it is
+  asked — a pause that began at 06:50 is still judged by last night at 22:30,
+  which is exactly what the restore after a locked day has to ask.
 
-The graph's `_localDay()` caches the local-date numbers (`_dayEndOn()`,
-`_calendar()`) per date, so the once-a-second tick builds `GLib.DateTime`
-objects only when the date changes.
+The graph owns the calendar half: `_nightAt(now)` builds both nights with
+`GLib.DateTime` (so the hours stay wall-clock hours across a DST change) and
+keeps them until `now` leaves the latest night, so the once-a-second tick builds
+no objects. `normalizeNight()` reads the three options.
+
+`state.absence` (`{lastIdleSeconds, burstSeconds, burstStartedAt, away,
+heldSeconds}`, `trackAbsence()`) survives for one job only — not to count
+anything, but so that a touch inside an absence is not read as a working minute:
+
+- an idle stretch of at least `ABSENCE_STRETCH_SECONDS` (20 min), or a suspend
+  that long, means an absence is under way (`away`);
+- while `away`, the daily activity of a burst is held in `heldSeconds` instead of
+  `elapsed.daily`, and `dayStartedAt` is not set: a stray touch at 23:30 must not
+  become the day's start, or the next morning's deadline is yesterday's. Input
+  whose span passes `ABSENCE_BURST_SECONDS` (5 min) is a return to work — it
+  releases the held seconds and sets `dayStartedAt` to `burstStartedAt`; a
+  shorter burst's held seconds are dropped by the next stretch;
+- a gap of 5–20 minutes belongs to neither side, so two night touches eight
+  minutes apart are two bursts rather than one eight-minute return.
+
+`away` is stored with the day fields (`absenceAway`) and restored by
+`restoreDay()`, which also decides the night from the gap since the save plus the
+idle already running at it (`reset: 'night'`): the panel is destroyed on lock, so
+a locked night comes through there rather than through a tick. The graph makes
+its state with the current idle reading (`createState(idleSeconds)` seeds
+`absence.lastIdleSeconds`), so a widget rebuilt mid-pause sees the pause it was
+born into.
 
 ### The daily limit's second threshold: the end of the working day
 
@@ -184,7 +192,7 @@ counter last reset), not to today: past midnight the deadline that matters is
 still the one of the day one sat down on, by then already behind. The graph
 asks `dayAnchor()` for that day, which puts an explicit `state.dayAnchorAt`
 first. A new day started after today's deadline — by `startNewDay()` or by the
-long-absence reset — sets it to tomorrow's local noon (`nextDayAnchor()`, from
+night rule — sets it to tomorrow's local noon (`nextDayAnchor()`, from
 `input.todayDayEndAt` and `input.tomorrowAt`, which the graph's `_calendar()`
 computes with `GLib.DateTime`, so it is the next date whatever the day end and
 DST), and tonight's window does not come straight back. Before the deadline it
@@ -383,7 +391,7 @@ dayEndSnoozedUntil, dayAnchorAt, absenceIdleSeconds, absenceAway}` to
 `$XDG_STATE_HOME/gnome-widget-panel/break-timer.json` every 30 s and on
 `destroy()` (fire-and-forget — `destroy()` cannot await), all through async Gio.
 `restoreElapsed()` decides what survives: the daily counter only within the same
-boot and short of the long-absence reset, micro/rest only when the time away is
+boot and short of a night's sleep, micro/rest only when the time away is
 shorter than their own break (a longer absence *is* a break). The time away is
 the gap since `savedAt` **plus the stored `idleSeconds`** — the idle reading at
 the save. The panel is destroyed on lock (`extension.ts`
@@ -469,9 +477,11 @@ The widget reads per-widget `options` from the `widgets` GSettings key:
     5 min, skip allowed, `#3dc752` / overdue `#f03333`.
   - `daily`: enabled, 480 min (8 h) work, `breakSeconds: 0` (no idle-based
     reset), `notify`, no postpone/skip, `#ffb82e` / overdue `#f03333`.
-- `dailyResetHours` — hours away from the keyboard that end the working day,
-  counted across bursts of input up to 5 min (default 6, 0 disables the rule; a
-  reboot always ends it).
+- `nightFromMinutes` / `nightUntilMinutes` — the night hours, as minutes since
+  local midnight (defaults 22:00 and 07:00; `from` later than `until` means the
+  window spans midnight, as those defaults do).
+- `nightSleepHours` — the shortest sleep begun inside those hours that ends the
+  working day (default 4, 0 disables the rule; a reboot always ends it).
 - `dayEndEnabled` / `dayEndMinutes` — the daily limit's second threshold: stop
   working at a time of day, as minutes since local midnight. Default **off**,
   21:30 (`DEFAULT_DAY_END_MINUTES`). See "The daily limit's second threshold"
@@ -525,7 +535,7 @@ has more room), or above/below when horizontal.
 
 - `index.ts` — plugin entrypoint; passes widget `options` to the graph.
 - `breakTimerState.ts` — gi-free rules: normalization (timers and the message
-  anchor), `advance()` with the long-absence count, `isSilent()`,
+  anchor), `advance()` with the night rule, `isSilent()`,
   pause/resume, postpone/skip, `startNewDay()`, serialise/restore
   (`restoreElapsed()`, `restoreDay()`).
 - `breakTimerGraph.ts` — `St.DrawingArea`: idle polling, the inhibitor poll,

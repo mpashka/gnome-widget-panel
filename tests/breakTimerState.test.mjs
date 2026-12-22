@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {formatDuration} from '../extension/duration.js';
 import {
     ABSENCE_BURST_SECONDS,
+    ABSENCE_STRETCH_SECONDS,
     ACTIVE_IDLE_THRESHOLD_SECONDS,
     AWAY_TOLERANCE_MIN_SECONDS,
     AWAY_TOUCH_SECONDS,
@@ -22,6 +23,7 @@ import {
     dayEndRemainingSeconds,
     isDayEndSnoozed,
     isDayOver,
+    nightEndedDay,
     normalizeDayEnd,
     normalizePauseMinutes,
     leadSeconds,
@@ -45,6 +47,21 @@ const TIMERS = normalizeTimers(undefined);
 const MICRO = TIMERS[0];
 const REST = TIMERS[1];
 
+const HOUR = 3600;
+
+// The rules only compare numbers, so the night is spelled out on an imaginary
+// day whose midnight is 0: 22:00 to 07:00 the next morning, four hours of sleep.
+// Two nights, as the widget offers them: this one and the one before.
+const NIGHT = {
+    nights: [{fromAt: 22 * HOUR, untilAt: 31 * HOUR}, {fromAt: -2 * HOUR, untilAt: 7 * HOUR}],
+    nightSleepSeconds: 4 * HOUR,
+};
+
+// A wall-clock time of that night, in hours past its midnight: 26:00 is 02:00
+// the next morning, 34:40 is 10:40.
+const at = (hours, minutes = 0) => Math.round(hours * HOUR + minutes * 60);
+
+
 // Run `seconds` ticks with the same input; returns the resulting state.
 function run(state, seconds, input = {}, timers = TIMERS) {
     let next = state;
@@ -55,7 +72,9 @@ function run(state, seconds, input = {}, timers = TIMERS) {
             canInterrupt: true,
             inhibited: false,
             now: 0,
-            dailyIdleResetSeconds: 0,
+            nightFromAt: 0,
+            nightUntilAt: 0,
+            nightSleepSeconds: 0,
             ...input,
         });
     }
@@ -114,11 +133,11 @@ test('idle as long as the break resets that timer, and the shorter ones', () => 
     assert.equal(afterRest.elapsed.rest, 0);
 });
 
-test('the daily counter ignores breaks and follows the long-absence rule', () => {
-    const worked = run(createState(), 100);
-    const lunch = run(worked, 1, {idleSeconds: 3600, dailyIdleResetSeconds: 6 * 3600});
+test('the daily counter ignores breaks and follows the night rule', () => {
+    const worked = run(createState(), 100, {now: at(21)});
+    const lunch = run(worked, 1, {now: at(14), idleSeconds: HOUR, ...NIGHT});
     assert.equal(lunch.elapsed.daily, 100);
-    const away = run(worked, 1, {idleSeconds: 6 * 3600, dailyIdleResetSeconds: 6 * 3600});
+    const away = run(worked, 1, {now: at(26), idleSeconds: 4 * HOUR, ...NIGHT});
     assert.equal(away.elapsed.daily, 0);
 });
 
@@ -294,8 +313,8 @@ test('postpone and skip are refused when the timer forbids them', () => {
 test('restore keeps counters within one boot and a short gap', () => {
     const state = createState();
     state.elapsed = {micro: 20, rest: 300, daily: 5000};
-    const stored = serializeState(state, {bootId: 'boot-a', now: 1000});
-    const context = {bootId: 'boot-a', now: 1010, dailyIdleResetSeconds: 6 * 3600};
+    const stored = serializeState(state, {bootId: 'boot-a', now: at(22)});
+    const context = {bootId: 'boot-a', now: at(22) + 10, ...NIGHT};
     assert.deepEqual(restoreElapsed(stored, TIMERS, context), {
         micro: 20, rest: 300, daily: 5000,
     });
@@ -307,24 +326,24 @@ test('restore drops what the gap and a reboot invalidate', () => {
     const stored = serializeState(state, {bootId: 'boot-a', now: 1000});
 
     const afterLunch = restoreElapsed(stored, TIMERS, {
-        bootId: 'boot-a', now: 1000 + 3600, dailyIdleResetSeconds: 6 * 3600,
+        bootId: 'boot-a', now: at(22) + 3600, ...NIGHT,
     });
     assert.deepEqual(afterLunch, {micro: 0, rest: 0, daily: 5000});
 
     const afterReboot = restoreElapsed(stored, TIMERS, {
-        bootId: 'boot-b', now: 1010, dailyIdleResetSeconds: 6 * 3600,
+        bootId: 'boot-b', now: at(22) + 10, ...NIGHT,
     });
     assert.equal(afterReboot.daily, 0);
 
     const afterNight = restoreElapsed(stored, TIMERS, {
-        bootId: 'boot-a', now: 1000 + 8 * 3600, dailyIdleResetSeconds: 6 * 3600,
+        bootId: 'boot-a', now: at(22) + 8 * 3600, ...NIGHT,
     });
     assert.equal(afterNight.daily, 0);
 });
 
 test('restore rejects a foreign or damaged store', () => {
     const zero = {micro: 0, rest: 0, daily: 0};
-    const context = {bootId: 'boot-a', now: 10, dailyIdleResetSeconds: 0};
+    const context = {bootId: 'boot-a', now: 10, nightFromAt: 0, nightUntilAt: 0, nightSleepSeconds: 0};
     assert.deepEqual(restoreElapsed(null, TIMERS, context), zero);
     assert.deepEqual(restoreElapsed({schema: 99}, TIMERS, context), zero);
     assert.deepEqual(
@@ -416,14 +435,14 @@ test('with the limit off the clock says nothing', () => {
 });
 
 test('a new working day clears the previous day start', () => {
-    const worked = run(createState(), 5, {now: 1000, dayEndAt: 9000});
-    assert.equal(worked.dayStartedAt, 1000);
-    // A long absence ends the working day (the daily reset rule).
+    const worked = run(createState(), 5, {now: at(21, 50), dayEndAt: at(21, 30)});
+    assert.equal(worked.dayStartedAt, at(21, 50));
+    // A night's sleep ends the working day.
     const away = run(worked, 1, {
-        now: 40000,
-        idleSeconds: 7 * 3600,
-        dailyIdleResetSeconds: 6 * 3600,
-        dayEndAt: 9000,
+        now: at(26),
+        idleSeconds: 4 * HOUR,
+        dayEndAt: at(21, 30),
+        ...NIGHT,
     });
     assert.equal(away.elapsed.daily, 0);
     assert.equal(away.dayStartedAt, 0);
@@ -504,13 +523,13 @@ test('a new working day forgets yesterday\'s postponement', () => {
     const over = run(createState(), 1, {now: 2000, dayEndAt: 2000});
     const snoozed = postponeDayEnd(over, 99999);
     const away = run(snoozed, 1, {
-        now: 40000,
-        idleSeconds: 7 * 3600,
-        dailyIdleResetSeconds: 6 * 3600,
+        now: at(26),
+        idleSeconds: 4 * HOUR,
         dayEndAt: 2000,
+        ...NIGHT,
     });
     assert.equal(away.dayEndSnoozedUntil, 0);
-    assert.equal(isDayEndSnoozed(away, 40000), false);
+    assert.equal(isDayEndSnoozed(away, at(26)), false);
 });
 
 test('overtime is what the window has to argue with', () => {
@@ -578,69 +597,117 @@ test('before the day ends, the limit message keeps its hourly quiet period', () 
 });
 
 
-// --- The long absence across sporadic night input ---------------------------
-
-const NINE_HOURS = 9 * 3600;
+// --- The night that ends the working day (gwp-344) ---------------------------
 
 // Away for `seconds`: Mutter's idle reading grows by one every tick.
-function idleFor(state, seconds, reset = NINE_HOURS) {
+function idleFor(state, seconds, input = {}) {
     let next = state;
     for (let i = 1; i <= seconds; i++)
-        next = run(next, 1, {idleSeconds: i, dailyIdleResetSeconds: reset});
+        next = run(next, 1, {idleSeconds: i, ...input});
     return next;
 }
 
 // At the keyboard for `seconds`.
-function workFor(state, seconds, reset = NINE_HOURS) {
-    return run(state, seconds, {idleSeconds: 0, dailyIdleResetSeconds: reset});
+function workFor(state, seconds, input = {}) {
+    return run(state, seconds, {idleSeconds: 0, ...input});
 }
 
-test('A1: a night of idle stretches broken by brief touches ends the day by morning', () => {
-    let night = workFor(createState(), 600);
-    assert.equal(night.elapsed.daily, 600);
-    // 2.5 h, a 30 s touch, 3 h, a 1 s bump, 2 h, a minute, 2 h: 9.5 h away,
-    // never more than 3 h at a stretch.
-    for (const [idle, touch] of [[9000, 30], [10800, 1], [7200, 60]]) {
-        night = idleFor(night, idle);
-        assert.ok(night.elapsed.daily > 0, 'not yet');
-        night = workFor(night, touch);
-    }
-    night = idleFor(night, 7200);
-    assert.equal(night.elapsed.daily, 0);
-    assert.equal(night.dayStartedAt, 0);
+// The pause as the rules see it: away since `began`, asked at `now`.
+const endedBy = (now, began) => nightEndedDay({now, ...NIGHT}, now - began);
+
+test('the night rule, walked through the example it was written from', () => {
+    // Touched at 21:59, away from 22:00: the four hours count from the night
+    // hour, so they are up at 02:00 — and not a minute earlier.
+    assert.equal(endedBy(at(26), at(21, 59)), true);
+    assert.equal(endedBy(at(25, 59), at(21, 59)), false);
+    // Touched at 02:01, away again from 02:10: up at 06:10.
+    assert.equal(endedBy(at(30, 10), at(26, 10)), true);
+    // Touched at 06:31, away from 06:40: the pause began before the morning
+    // hour, so it ends the day too — at 10:40, long after 07:00.
+    assert.equal(endedBy(at(34, 40), at(30, 40)), true);
+    // The same night with the last touch at 07:01 instead: a pause that begins
+    // after the morning hour changes nothing, however long it runs.
+    assert.equal(endedBy(at(35, 1), at(31, 1)), false);
+    assert.equal(endedBy(at(39), at(31, 1)), false);
+    // Touched every three hours all night: four hours never come together.
+    for (const began of [at(22), at(25), at(28)])
+        assert.equal(endedBy(began + 3 * HOUR, began), false);
+});
+
+test('the complaint itself: a short night with a check-in still ends the day', () => {
+    // The laptop never sleeps (agents run on it), the user stops at 00:30, looks
+    // in on the agents at 02:00 for ten minutes and is back at 08:00. Under the
+    // old rule — nine hours of absence added up across five-minute bursts — the
+    // morning opened on yesterday's full day: the night was too short and the
+    // ten minutes threw the count away. The night rule reads it as a night.
+    let s = workFor(createState(), 600, {now: at(24, 20)});
+    assert.equal(s.elapsed.daily, 600);
+    s = run(s, 1, {now: at(26), idleSeconds: at(26) - at(24, 30), ...NIGHT});
+    assert.equal(s.dayReset, null, 'an hour and a half is not a night');
+    s = workFor(s, 600, {now: at(26), ...NIGHT});
+    s = run(s, 1, {now: at(32), idleSeconds: at(32) - at(26, 10), ...NIGHT});
+    assert.equal(s.elapsed.daily, 0);
+    assert.equal(s.dayReset, 'night');
+});
+
+test('the night rule is off without a night or a sleep length', () => {
+    const pause = 9 * HOUR;
+    assert.equal(nightEndedDay({now: at(31), ...NIGHT, nightSleepSeconds: 0}, pause), false);
+    assert.equal(nightEndedDay({now: at(31), nights: [], nightSleepSeconds: 4 * HOUR}, pause), false);
+    assert.equal(nightEndedDay(
+        {now: at(31), nights: [{fromAt: 0, untilAt: 0}], nightSleepSeconds: 4 * HOUR}, pause
+    ), false);
+});
+
+test('a night of four hours starts the working day over', () => {
+    const evening = run(createState(), 600, {now: at(21, 49)});
+    assert.equal(evening.elapsed.daily, 600);
+    const morning = run(evening, 1, {now: at(26), idleSeconds: at(26) - at(21, 59), ...NIGHT});
+    assert.equal(morning.elapsed.daily, 0);
+    assert.equal(morning.dayStartedAt, 0);
+    assert.equal(morning.dayReset, 'night');
+});
+
+test('a pause that begins in the morning never starts the day over', () => {
+    const worked = run(createState(), 600, {now: at(31, 1)});
+    const afternoon = run(worked, 1, {now: at(39), idleSeconds: at(39) - at(31, 1), ...NIGHT});
+    assert.equal(afternoon.elapsed.daily, 600);
+    assert.equal(afternoon.dayReset, null);
 });
 
 test('the reset fires once: the first minutes of the morning are counted', () => {
-    let night = workFor(createState(), 600);
-    night = idleFor(night, NINE_HOURS + 600);
+    const evening = run(createState(), 600, {now: at(21, 49)});
+    const night = run(evening, 1, {now: at(26), idleSeconds: at(26) - at(21, 59), ...NIGHT});
     assert.equal(night.elapsed.daily, 0);
     // Held until the burst proves a return (over ABSENCE_BURST_SECONDS), then
     // released: none of the morning is lost.
-    const morning = workFor(night, ABSENCE_BURST_SECONDS + 100);
+    const morning = run(night, ABSENCE_BURST_SECONDS + 100, {now: at(26), ...NIGHT});
     assert.equal(morning.elapsed.daily, ABSENCE_BURST_SECONDS + 100);
+    assert.equal(morning.dayStartedAt, at(26));
 });
 
-test('a burst of input longer than the limit restarts the absence count', () => {
-    let day = workFor(createState(), 600);
-    day = idleFor(day, 5 * 3600);
-    day = workFor(day, ABSENCE_BURST_SECONDS + 60);
-    day = idleFor(day, 5 * 3600);
-    assert.ok(day.elapsed.daily > 0, 'ten hours away, but split by real work');
-
-    let night = workFor(createState(), 600);
-    night = idleFor(night, 5 * 3600);
-    night = workFor(night, ABSENCE_BURST_SECONDS - 60);
-    night = idleFor(night, 5 * 3600);
-    assert.equal(night.elapsed.daily, 0, 'a shorter burst does not');
+test('a touch inside an absence is held, a return releases it', () => {
+    const worked = run(createState(), 600);
+    const away = run(worked, 1, {idleSeconds: ABSENCE_STRETCH_SECONDS});
+    assert.equal(away.absence.away, true);
+    // A minute at the keyboard and away again: the minute is dropped with the
+    // next stretch, so a night touch neither starts the day nor adds to it.
+    const touched = run(run(away, 60), 1, {idleSeconds: ABSENCE_STRETCH_SECONDS});
+    assert.equal(touched.elapsed.daily, 600);
+    // Five minutes of input is a return to work, and they are counted.
+    const returned = run(away, ABSENCE_BURST_SECONDS + 10);
+    assert.equal(returned.absence.away, false);
+    assert.equal(returned.elapsed.daily, 600 + ABSENCE_BURST_SECONDS + 10);
 });
 
 test('lunch-length idle between work never adds up to a new day', () => {
-    let day = workFor(createState(), 600);
+    let day = run(createState(), 600, {now: at(12), ...NIGHT});
     for (let i = 0; i < 8; i++) {
-        day = idleFor(day, 3600);
-        day = workFor(day, 1800);
+        day = run(day, 1, {now: at(12) + i * HOUR, idleSeconds: HOUR, ...NIGHT});
+        day = run(day, 1800, {now: at(12) + i * HOUR, ...NIGHT});
     }
     assert.ok(day.elapsed.daily > 0);
+    assert.equal(day.dayReset, null);
 });
 
 test('Start a new day zeroes the counter, the day start and tonight\'s answer', () => {
@@ -651,7 +718,7 @@ test('Start a new day zeroes the counter, the day start and tonight\'s answer', 
     assert.equal(fresh.dayStartedAt, 0);
     assert.equal(fresh.dayEndSnoozedUntil, 0);
     assert.equal(fresh.quietUntil.daily, undefined);
-    assert.equal(fresh.absence.idleSeconds, 0);
+    assert.equal(fresh.absence.away, false);
     // Only the day: the break timers are not touched.
     const worked = run(createState(), 50);
     assert.equal(startNewDay(worked, {now: 0, todayDayEndAt: 0, tomorrowAt: 0}).elapsed.micro, 50);
@@ -670,11 +737,11 @@ test('the day start and tonight\'s postponement round-trip through the store', (
     state.dayStartedAt = 900;
     state.dayEndSnoozedUntil = 5000;
     const stored = JSON.parse(JSON.stringify(
-        serializeState(state, {bootId: 'boot-a', now: 1000})
+        serializeState(state, {bootId: 'boot-a', now: at(22)})
     ));
-    const context = {bootId: 'boot-a', now: 1010, dailyIdleResetSeconds: 6 * 3600};
+    const context = {bootId: 'boot-a', now: at(22) + 10, ...NIGHT};
     assert.deepEqual(restoreDay(stored, context), {
-        dayStartedAt: 900, dayEndSnoozedUntil: 5000, dayAnchorAt: 0, absence: {idleSeconds: 0, away: false}, reset: null,
+        dayStartedAt: 900, dayEndSnoozedUntil: 5000, dayAnchorAt: 0, absence: {away: false}, reset: null,
     });
 });
 
@@ -685,30 +752,30 @@ test('the stored day follows the daily counter: a reboot or a long gap drops it'
     state.dayEndSnoozedUntil = 5000;
     const stored = serializeState(state, {bootId: 'boot-a', now: 1000});
     assert.deepEqual(
-        restoreDay(stored, {bootId: 'boot-b', now: 1010, dailyIdleResetSeconds: 6 * 3600}),
-        {dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {idleSeconds: 0, away: false}, reset: 'boot'}
+        restoreDay(stored, {bootId: 'boot-b', now: at(22) + 10, ...NIGHT}),
+        {dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {away: false}, reset: 'boot'}
     );
     assert.deepEqual(
-        restoreDay(stored, {bootId: 'boot-a', now: 1000 + 7 * 3600, dailyIdleResetSeconds: 6 * 3600}),
-        {dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {idleSeconds: 0, away: false}, reset: 'absence'}
+        restoreDay(stored, {bootId: 'boot-a', now: at(22) + 7 * 3600, ...NIGHT}),
+        {dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {away: false}, reset: 'night'}
     );
     // Nothing had begun: nothing to report.
     const empty = serializeState(createState(), {bootId: 'boot-a', now: 1000});
     assert.equal(
-        restoreDay(empty, {bootId: 'boot-b', now: 1010, dailyIdleResetSeconds: 0}).reset,
+        restoreDay(empty, {bootId: 'boot-b', now: at(22) + 10, ...NIGHT}).reset,
         null
     );
 });
 
 test('a store written before the day fields existed still loads', () => {
-    const old = {schema: 1, bootId: 'boot-a', savedAt: 1000, elapsed: {micro: 0, rest: 0, daily: 4000}};
-    const context = {bootId: 'boot-a', now: 1010, dailyIdleResetSeconds: 6 * 3600};
+    const old = {schema: 1, bootId: 'boot-a', savedAt: at(22), elapsed: {micro: 0, rest: 0, daily: 4000}};
+    const context = {bootId: 'boot-a', now: at(22) + 10, ...NIGHT};
     assert.equal(restoreElapsed(old, TIMERS, context).daily, 4000);
     assert.deepEqual(restoreDay(old, context), {
-        dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {idleSeconds: 0, away: false}, reset: null,
+        dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {away: false}, reset: null,
     });
     assert.deepEqual(restoreDay(null, context), {
-        dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {idleSeconds: 0, away: false}, reset: null,
+        dayStartedAt: 0, dayEndSnoozedUntil: 0, dayAnchorAt: 0, absence: {away: false}, reset: null,
     });
 });
 
@@ -720,6 +787,21 @@ test('a store written before the day fields existed still loads', () => {
 // time is 21:30 on the date of the anchor, as _dayEndAt() computes it, and
 // tomorrow is named by its noon, as _calendar() does.
 const DAY = 86400;
+
+// The same night on a real date: the hours of `NIGHT` counted from the midnight
+// of `dayStart`, and the window a moment belongs to — the latest night hour
+// that has already struck, as the widget works it out.
+const night = dayStart => ({
+    nights: [
+        {fromAt: dayStart + 22 * HOUR, untilAt: dayStart + 31 * HOUR},
+        {fromAt: dayStart - 2 * HOUR, untilAt: dayStart + 7 * HOUR},
+    ],
+    nightSleepSeconds: NIGHT.nightSleepSeconds,
+});
+function nightAt(now) {
+    const dayStart = Math.floor(now / DAY) * DAY;
+    return night(now >= dayStart + 22 * HOUR ? dayStart : dayStart - DAY);
+}
 const DAY_END = 21 * 3600 + 1800;
 function dayEndOn(anchor, end = DAY_END) {
     return Math.floor(anchor / DAY) * DAY + end;
@@ -737,6 +819,7 @@ function tickAt(state, now, extra = {}) {
         now,
         dayEndAt: dayEndOn(dayAnchor(state, now)),
         ...calendar(now),
+        ...nightAt(now),
         ...extra,
     }, DAILY_ONLY);
 }
@@ -776,10 +859,12 @@ test('a day end before noon still moves a late new day to the next date', () => 
 test('an automatic reset before today\'s end anchors to the first activity', () => {
     const chosen = startNewDay(createState(), {now: 10 * DAY + 23 * 3600, ...calendar(10 * DAY + 23 * 3600)});
     assert.ok(chosen.dayAnchorAt > 0);
-    const at = 11 * DAY + 3600;
-    const away = run(chosen, 1, {now: at, idleSeconds: 7 * 3600, dailyIdleResetSeconds: 6 * 3600, ...calendar(at)});
+    const moment = 11 * DAY + 3 * 3600;
+    const away = run(chosen, 1, {
+        now: moment, idleSeconds: 9 * 3600, ...calendar(moment), ...nightAt(moment),
+    });
     assert.equal(away.dayAnchorAt, 0);
-    assert.equal(dayAnchor(away, at), at);
+    assert.equal(dayAnchor(away, moment), moment);
 });
 
 
@@ -789,25 +874,25 @@ test('reset at 23:00 and a stray touch at 23:30 still leave a normal morning', (
     const today = 10 * DAY;
     let s = createState();
     for (let now = today + 14 * 3600 - 60; now < today + 14 * 3600; now++)
-        s = tickAt(s, now, {dailyIdleResetSeconds: NINE_HOURS});
+        s = tickAt(s, now);
     let idle = 0;
     let resetSeen = null;
     for (let now = today + 14 * 3600; now < today + 31.5 * 3600; now++) {
         idle = now === today + 23.5 * 3600 ? 0 : idle + 1;
-        s = tickAt(s, now, {idleSeconds: idle, dailyIdleResetSeconds: NINE_HOURS, canInterrupt: false});
+        s = tickAt(s, now, {idleSeconds: idle, canInterrupt: false});
         resetSeen ??= s.dayReset;
     }
-    assert.equal(resetSeen, 'absence');
+    assert.equal(resetSeen, 'night');
     assert.equal(s.dayStartedAt, 0, 'the touch did not start a day');
     assert.equal(s.elapsed.daily, 0, 'nor count towards one');
     const morning = today + 31.5 * 3600;
     for (let now = morning; now < morning + 3600; now++)
-        s = tickAt(s, now, {dailyIdleResetSeconds: NINE_HOURS});
-    const at = morning + 3600;
+        s = tickAt(s, now);
+    const moment = morning + 3600;
     assert.equal(s.reminder, null);
     assert.equal(s.dayStartedAt, morning);
     assert.equal(s.elapsed.daily, 3600);
-    assert.ok(dayEndFraction(s, {dayEndAt: dayEndOn(dayAnchor(s, at)), now: at}) < 0.2);
+    assert.ok(dayEndFraction(s, {dayEndAt: dayEndOn(dayAnchor(s, moment)), now: moment}) < 0.2);
 });
 
 test('a day-end window is withdrawn once the day is no longer over', () => {
@@ -828,24 +913,24 @@ test('a day of input every 5 min 1 s (a training video) never ends the day', () 
     assert.equal(day.dayReset, null);
 });
 
-test('a suspend as long as a night ends the day', () => {
-    const worked = workFor(createState(), 600);
-    const resumed = run(worked, 1, {idleSeconds: 0, dailyIdleResetSeconds: NINE_HOURS, sleptSeconds: 10 * 3600});
+test('a suspend across the night ends the day, one in the morning does not', () => {
+    const worked = workFor(createState(), 600, {now: at(21, 50)});
+    const resumed = run(worked, 1, {now: at(32), sleptSeconds: 10 * HOUR, ...NIGHT});
     assert.equal(resumed.elapsed.daily, 0);
-    assert.equal(resumed.dayReset, 'absence');
-    // An idle reading that kept growing through the suspend is not counted twice.
-    const both = run(idleFor(worked, 3600), 1, {
-        idleSeconds: 3600 + 4 * 3600, dailyIdleResetSeconds: NINE_HOURS, sleptSeconds: 4 * 3600,
-    });
-    assert.ok(both.elapsed.daily > 0);
+    assert.equal(resumed.dayReset, 'night');
+    const noon = run(worked, 1, {now: at(36), sleptSeconds: 4 * HOUR, ...NIGHT});
+    assert.equal(noon.elapsed.daily, 600);
+    assert.equal(noon.dayReset, null);
 });
 
 test('only an actual reset is reported, with its own reason', () => {
-    const worked = workFor(createState(), 600);
-    assert.equal(idleFor(worked, NINE_HOURS - 1).dayReset, null, 'the tick before');
-    const reset = run(idleFor(worked, NINE_HOURS - 1), 1, {idleSeconds: NINE_HOURS, dailyIdleResetSeconds: NINE_HOURS});
-    assert.equal(reset.dayReset, 'absence');
-    assert.equal(run(reset, 1, {idleSeconds: NINE_HOURS + 1, dailyIdleResetSeconds: NINE_HOURS}).dayReset, null,
+    const worked = workFor(createState(), 600, {now: at(21, 50)});
+    const sleep = NIGHT.nightSleepSeconds;
+    const before = run(worked, 1, {now: at(26) - 1, idleSeconds: sleep - 1, ...NIGHT});
+    assert.equal(before.dayReset, null, 'the tick before');
+    const reset = run(worked, 1, {now: at(26), idleSeconds: sleep, ...NIGHT});
+    assert.equal(reset.dayReset, 'night');
+    assert.equal(run(reset, 1, {now: at(26) + 1, idleSeconds: sleep + 1, ...NIGHT}).dayReset, null,
         'nothing left to reset');
     const ownBreak = normalizeTimers([{name: 'daily', breakSeconds: 3600}]);
     const broke = run(run(createState(), 10, {}, ownBreak), 1, {idleSeconds: 3600}, ownBreak);
@@ -853,21 +938,25 @@ test('only an actual reset is reported, with its own reason', () => {
 });
 
 
-test('two night touches eight minutes apart are two bursts, not a return', () => {
-    // Left at 18:00; touches at 01:00 and 01:08; 9 h of absence ends the day
-    // a little after 03:00 (7 h before the touches, 2 h after).
-    let s = workFor(createState(), 600);
+test('a real night touch restarts the four hours', () => {
+    // Left at 18:00; touched for a minute at 01:00 and again at 01:08. A touch
+    // of that length is a return as far as the night is concerned, so the sleep
+    // that ends the day is the one after the last of them — just past 05:08.
+    let s = workFor(createState(), 600, {now: at(18)});
     let idle = 0;
     let resetAt = null;
-    for (let t = 0; t < 10 * 3600; t++) {
-        const clock = 18 * 3600 + t;
-        idle = clock === 25 * 3600 || clock === 25 * 3600 + 480 ? 0 : idle + 1;
-        s = run(s, 1, {idleSeconds: idle, dailyIdleResetSeconds: NINE_HOURS});
+    for (let t = 0; t < 12 * HOUR; t++) {
+        const clock = at(18) + t;
+        const touching = (clock >= at(25) && clock < at(25) + 60)
+            || (clock >= at(25, 8) && clock < at(25, 8) + 60);
+        idle = touching ? 0 : idle + 1;
+        s = run(s, 1, {now: clock, idleSeconds: idle, ...NIGHT});
         if (s.dayReset && resetAt === null)
             resetAt = clock;
     }
     assert.ok(resetAt !== null, 'the day ended by morning');
-    assert.ok(resetAt > 27 * 3600 && resetAt < 27.5 * 3600, `reset near 03:00, got ${resetAt / 3600} h`);
+    assert.ok(resetAt >= at(29, 8) && resetAt < at(29, 10),
+        `reset just after 05:08, got ${(resetAt - at(24)) / HOUR} h past midnight`);
 });
 
 test('six minutes of continuous work after an absence is a return', () => {
@@ -875,66 +964,66 @@ test('six minutes of continuous work after an absence is a return', () => {
     s = idleFor(s, 3 * 3600);
     s = workFor(s, 6 * 60);
     assert.equal(s.absence.away, false);
-    assert.equal(s.absence.idleSeconds, 0);
     assert.equal(s.elapsed.daily, 600 + 6 * 60);
 });
 
-test('the absence count survives a rebuild in the night', () => {
-    let s = workFor(createState(), 600);
-    s = idleFor(s, 4 * 3600);
-    assert.equal(s.absence.idleSeconds, 4 * 3600);
-    const stored = JSON.parse(JSON.stringify(serializeState(s, {bootId: 'boot-a', now: 1000})));
-    const context = {bootId: 'boot-a', now: 1010, dailyIdleResetSeconds: NINE_HOURS};
-    // The ten seconds since the save are more of the same stretch.
-    assert.deepEqual(restoreDay(stored, context).absence, {idleSeconds: 4 * 3600 + 10, away: true});
-    // A gap long enough to be a stretch adds on, and may complete the absence.
-    const later = {...context, now: 1000 + 3600};
-    assert.equal(restoreDay(stored, later).absence.idleSeconds, 5 * 3600);
-    const morning = {...context, now: 1000 + 5 * 3600};
-    assert.equal(restoreDay(stored, morning).reset, 'absence');
+test('a night slept through a rebuild of the widget still ends the day', () => {
+    // Worked until 22:00, then the screen locked a minute into the pause and
+    // the panel was destroyed with it: the night is the gap since the save plus
+    // the idle already running at it.
+    let s = workFor(createState(), 600, {now: at(21, 50)});
+    s = idleFor(s, 60, {now: at(22)});
+    const stored = JSON.parse(JSON.stringify(serializeState(s, {bootId: 'boot-a', now: at(22, 1)})));
+    const unlocked = {bootId: 'boot-a', now: at(23), ...NIGHT};
+    assert.equal(restoreDay(stored, unlocked).reset, null, 'an hour is not a night');
+    assert.equal(restoreDay(stored, unlocked).absence.away, true);
+    const morning = {bootId: 'boot-a', now: at(30), ...NIGHT};
+    assert.equal(restoreDay(stored, morning).reset, 'night');
     assert.equal(restoreElapsed(stored, TIMERS, morning).daily, 0);
 });
 
 
 test('a day that ended while locked starts on tomorrow when restored after the day end', () => {
-    // Locked 13:00, unlocked 22:30 (9.5 h, past the 9 h threshold): the panel
-    // is rebuilt and the restore sees the reset.
+    // Away since 06:50 — before the morning hour, so the pause is still read as
+    // the night — and back at 22:30, after the day end: the panel is rebuilt and
+    // the restore sees the reset.
     const today = 10 * DAY;
     const worked = createState();
     worked.elapsed = {micro: 0, rest: 0, daily: 4 * 3600};
-    worked.dayStartedAt = today + 9 * 3600;
-    const atLock = serializeState(worked, {bootId: 'boot-a', now: today + 13 * 3600});
+    worked.dayStartedAt = today + 5 * 3600;
+    const atLock = serializeState(worked, {bootId: 'boot-a', now: today + 6.85 * 3600});
     const unlock = today + 22.5 * 3600;
     const day = restoreDay(atLock, {
-        bootId: 'boot-a', now: unlock, dailyIdleResetSeconds: NINE_HOURS, ...calendar(unlock),
+        bootId: 'boot-a', now: unlock, ...nightAt(unlock), ...calendar(unlock),
     });
-    assert.equal(day.reset, 'absence');
+    assert.equal(day.reset, 'night');
     let s = {...createState(), ...day, absence: {...createState().absence, ...day.absence}};
     assert.equal(dayEndOn(dayAnchor(s, unlock)), today + DAY + DAY_END, 'the new day is tomorrow');
     for (let now = unlock; now < unlock + 900; now++)
-        s = tickAt(s, now, {dailyIdleResetSeconds: NINE_HOURS});
+        s = tickAt(s, now);
     assert.equal(s.reminder, null, 'no window at 22:30');
 
-    // Locked again 22:45, unlocked 07:00 (8.25 h, under the threshold): the day
-    // goes on, still tomorrow's — no window all morning.
+    // Locked again 22:45 and unlocked at 01:30 — not yet four hours: the day
+    // goes on, still tomorrow's, and no window comes back.
     const relock = unlock + 900;
     const stored = serializeState(s, {bootId: 'boot-a', now: relock});
-    const morning = today + DAY + 7 * 3600;
+    const morning = today + DAY + 1.5 * 3600;
     const kept = restoreDay(stored, {
-        bootId: 'boot-a', now: morning, dailyIdleResetSeconds: NINE_HOURS, ...calendar(morning),
+        bootId: 'boot-a', now: morning, ...nightAt(morning), ...calendar(morning),
     });
     assert.equal(kept.reset, null);
     let m = {...createState(), ...kept, absence: {...createState().absence, ...kept.absence}};
-    m.elapsed = restoreElapsed(stored, DAILY_ONLY, {bootId: 'boot-a', now: morning, dailyIdleResetSeconds: NINE_HOURS});
-    m = tickAt(m, morning, {dailyIdleResetSeconds: NINE_HOURS});
+    m.elapsed = restoreElapsed(stored, DAILY_ONLY, {bootId: 'boot-a', now: morning, ...nightAt(morning)});
+    m = tickAt(m, morning);
     assert.equal(m.reminder, null);
     assert.equal(isDayOver({dayEndAt: dayEndOn(dayAnchor(m, morning)), now: morning}), false);
 });
 
-test('a widget made mid-stretch counts the stretch from there on', () => {
-    const fresh = createState(3 * 3600);
-    const next = run(fresh, 1, {idleSeconds: 3 * 3600 + 1, dailyIdleResetSeconds: NINE_HOURS});
-    assert.equal(next.absence.idleSeconds, 1);
+test('a widget made mid-night sees the pause it was born into', () => {
+    const fresh = createState(3 * HOUR);
+    const hourLater = run(fresh, 1, {now: at(26), idleSeconds: 4 * HOUR, ...NIGHT});
+    assert.equal(hourLater.elapsed.daily, 0);
+    assert.equal(hourLater.absence.away, true);
 });
 
 
@@ -955,7 +1044,7 @@ test('locked minutes into an absence: the idle before the lock counts too', () =
     assert.equal(s.elapsed.rest, 50 * 60 - 60, 'five minutes is not yet the 8-minute break');
     const stored = serializeState(s, {bootId: 'boot-a', now: 1000});
     const restored = restoreElapsed(stored, USER_TIMERS, {
-        bootId: 'boot-a', now: 1000 + 360, dailyIdleResetSeconds: NINE_HOURS,
+        bootId: 'boot-a', now: 1000 + 360, ...NIGHT,
     });
     assert.equal(restored.rest, 0, 'eleven minutes away took the rest break');
     assert.equal(restored.micro, 0);
@@ -967,7 +1056,7 @@ test('a short lock still keeps the counters', () => {
     s.elapsed = {micro: 300, rest: 1200, daily: 3000};
     const stored = serializeState(s, {bootId: 'boot-a', now: 1000});
     const restored = restoreElapsed(stored, USER_TIMERS, {
-        bootId: 'boot-a', now: 1020, dailyIdleResetSeconds: NINE_HOURS,
+        bootId: 'boot-a', now: 1020, ...NIGHT,
     });
     assert.deepEqual(restored, {micro: 300, rest: 1200, daily: 3000});
 });
