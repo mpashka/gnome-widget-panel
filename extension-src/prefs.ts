@@ -87,10 +87,6 @@ const SNAP_POSITIONS = [
     {label: 'Bottom - End', value: Alignment.BOTTOM | Alignment.RIGHT},
 ];
 
-function logPanelSettingWrite(key, value) {
-    log(`widget-panel prefs: setting ${key} -> ${value}`);
-}
-
 export default class WidgetPanelPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         // All configuration lives in GSettings: the widget list/options in the
@@ -325,7 +321,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const nick = MAIN_PANEL_MODES[index].nick;
             if (settings.get_string('main-panel') !== nick) {
-                logPanelSettingWrite('main-panel', nick);
                 settings.set_string('main-panel', nick);
             }
         });
@@ -603,7 +598,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const value = SNAP_POSITIONS[index].value;
             if (settings.get_int('aligned') !== value) {
-                logPanelSettingWrite('aligned', value);
                 settings.set_int('aligned', value);
             }
         });
@@ -669,7 +663,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const nick = ORIENTATION_NICKS[index];
             if (settings.get_string('orientation') !== nick) {
-                logPanelSettingWrite('orientation', nick);
                 settings.set_string('orientation', nick);
             }
         });
@@ -711,7 +704,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const value = Math.round(paddingRow.value);
             if (settings.get_int('content-padding') !== value) {
-                logPanelSettingWrite('content-padding', value);
                 settings.set_int('content-padding', value);
             }
         });

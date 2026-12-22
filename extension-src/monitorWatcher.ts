@@ -28,11 +28,8 @@ function describe(monitor) {
 }
 
 
-// Older Shells do not expose Meta.Monitor to extensions: no names there, so
-// nothing switches and the panel snaps on the monitor it is on.
 function monitorManager() {
-    const manager = global.backend.get_monitor_manager?.();
-    return typeof manager?.get_logical_monitors === 'function' ? manager : null;
+    return global.backend.get_monitor_manager();
 }
 
 

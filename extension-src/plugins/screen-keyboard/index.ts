@@ -51,7 +51,7 @@ class TextSender {
     }
 
     destroy() {
-        this._device.run_dispose();
+        this._device = null;
     }
 }
 
@@ -59,8 +59,8 @@ class TextSender {
 
 const ScreenKeyboard = GObject.registerClass(
     class ScreenKeyboard extends St.BoxLayout {
-        _init({script, onHide}) {
-            super._init({
+        constructor({script, onHide}) {
+            super({
                 style_class: 'gwp-screen-keyboard',
                 orientation: Clutter.Orientation.VERTICAL,
                 reactive: true,
@@ -231,10 +231,8 @@ const ScreenKeyboard = GObject.registerClass(
 
 const ScreenKeyboardButton = GObject.registerClass(
     class ScreenKeyboardButton extends St.Button {
-        _init(options) {
-            this._script = parseScript(options.script);
-            this._keyboard = null;
-            super._init({
+        constructor(options) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,
@@ -242,6 +240,8 @@ const ScreenKeyboardButton = GObject.registerClass(
                 accessible_name: 'Screen keyboard',
                 child: buildButtonContent(options, DEFAULTS),
             });
+            this._script = parseScript(options.script);
+            this._keyboard = null;
             this.connect('clicked', () => this.toggleKeyboard());
         }
 

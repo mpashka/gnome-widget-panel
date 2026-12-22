@@ -120,7 +120,7 @@ export function updateConfiguredPlugins(parent, extensionPath, settings, existin
         const {item, key} = entry;
         const plugin = REGISTRY.get(item.id);
         if (!plugin) {
-            log(`widget-panel: skipping unknown widget id "${item.id}"`);
+            console.warn(`widget-panel: skipping unknown widget id "${item.id}"`);
             continue;
         }
         try {

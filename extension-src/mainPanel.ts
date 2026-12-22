@@ -26,14 +26,12 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
-import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PointerWatcher from 'resource:///org/gnome/shell/ui/pointerWatcher.js';
 
 const PANELBOX = Main.layoutManager.panelBox;
 const ShellActionMode = Shell.ActionMode ?? Shell.KeyBindingMode;
-const shellVersion = parseFloat(Config.PACKAGE_VERSION);
 
 // Slide animation duration (ms) and pressure-barrier tuning. Fixed defaults
 // chosen to feel like Hide Top Bar's out-of-the-box behaviour; not currently
@@ -310,10 +308,7 @@ export class MainPanelController {
             this.show(ANIM_TIME_MS, 'pressure');
         });
         this._barrier = new Meta.Barrier({
-            // Shell 46+ uses `backend:`; only the long-dead 45 used `display:`.
-            ...(shellVersion < 46
-                ? {display: global.display}
-                : {backend: global.backend}),
+            backend: global.backend,
             x1: PANELBOX.x,
             x2: PANELBOX.x + PANELBOX.width,
             y1: this._baseY,

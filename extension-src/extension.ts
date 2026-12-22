@@ -289,10 +289,10 @@ const FloatingMiniPanel = GObject.registerClass(
                     global.compositor.enable_unredirect = function () {};
                     global.compositor.disable_unredirect();
                 } else {
-	                this._enaUnredirectFunc = Meta.enable_unredirect_for_display;
-	                Meta.enable_unredirect_for_display = function(display) {};
-	                Meta.disable_unredirect_for_display(global.display);
-	            }
+                    this._enaUnredirectFunc = Meta.enable_unredirect_for_display;
+                    Meta.enable_unredirect_for_display = function () {};
+                    Meta.disable_unredirect_for_display(global.display);
+                }
             }
 
             // The Shell may have finished starting up BEFORE this extension was
@@ -607,7 +607,6 @@ const FloatingMiniPanel = GObject.registerClass(
         // If this was moved, its width changed or the workarea has changed-----
         // Refactored and support for AUTO POSITION (Issue #5)
         _relocate(setAlign) {
-            // Get monitor geometry where this is on
             let rect = new Mtk.Rectangle({
                 x: this.x,
                 y: this.y,
@@ -811,12 +810,8 @@ const FloatingMiniPanel = GObject.registerClass(
 );
 
 export default class FloatingMiniPanelExtension extends Extension {
-    constructor(metadata) {
-        super(metadata);
-        startupComplete = false;
-    }
-
     enable() {
+        startupComplete = false;
         this._settings = this.getSettings();
         migrateTileTopBarMode(this._settings);
         this._floatingMiniPanel = null;
@@ -884,5 +879,6 @@ export default class FloatingMiniPanelExtension extends Extension {
         this._alerts.destroy();
         this._alerts = null;
         this._settings = null;
+        startupComplete = null;
     }
 }

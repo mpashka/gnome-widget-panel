@@ -234,7 +234,12 @@ export const AiAgentStatus = GObject.registerClass(
                 try {
                     this._drawDot(dot, state);
                 } catch (error) {
-                    logError(error, 'GNOME Widget Panel agent-status draw failed');
+                    // Once per dot: a pulsing dot repaints continuously, so a
+                    // lasting failure would write a line per frame.
+                    if (!dot._drawFailureReported) {
+                        dot._drawFailureReported = true;
+                        logError(error, 'widget-panel: agent-status draw failed');
+                    }
                 }
             });
             this._dots.push(dot);

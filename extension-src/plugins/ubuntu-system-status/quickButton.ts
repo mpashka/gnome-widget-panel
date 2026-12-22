@@ -54,7 +54,6 @@ export const QuickButton = GObject.registerClass(
             this._vertical = false;
             this._rotation = 'right';
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
             this._parent.bind_property_full(
                 this.orientStr,
@@ -79,14 +78,12 @@ export const QuickButton = GObject.registerClass(
                 if (this.mapped) {
                     QUICKSETTINGS.menu.sourceActor = this;
                     QUICKSETTINGS.menu._arrowAlignment = 0.5;
-                    // START CODE VERTICAL
                     if (this[this.orientStr])
                         QUICKSETTINGS.menu._boxPointer._userArrowSide =
                             St.Side.LEFT;
                 } else {
                     QUICKSETTINGS.menu.sourceActor = QUICKSOURCEACTOR;
                     QUICKSETTINGS.menu._arrowAlignment = QUICKARROWALIGNMENT;
-                    // START CODE VERTICAL
                     QUICKSETTINGS.menu._boxPointer._userArrowSide = St.Side.TOP;
                 }
             });
@@ -115,9 +112,7 @@ export const QuickButton = GObject.registerClass(
 
             this._cloneIndicators();
 
-            // If QuickSettings indicators are added or removed
-            // !!! make own functions for add and remove (array splice) !!!
-            this._qiConId = QUICKSETTINGS._indicators.connectObject(
+            QUICKSETTINGS._indicators.connectObject(
                 'child-added',
                 this._cloneIndicators.bind(this),
                 'child-removed',
@@ -355,8 +350,9 @@ export const QuickButton = GObject.registerClass(
                 }
             }
 
-            QUICKSETTINGS._indicators.disconnectObject(this._qiConId);
-            this._qiConId = null;
+            // connectObject() tracks by owner and returns nothing, so the
+            // argument here is the owner actor — an id disconnects nothing.
+            QUICKSETTINGS._indicators.disconnectObject(this);
 
             QUICKSETTINGS.menu.disconnect(this._qmConId);
             this._qmConId = null;

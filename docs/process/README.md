@@ -32,6 +32,10 @@ The bare table of contents is [`index.md`](index.md).
   (reproduce → analyse → fix → regression test → verify → code review), the
   subagent roles that drive it and the debugging methods for Shell-only bugs
   (`@tag:process`).
+- [`ego-best-practices.md`](ego-best-practices.md) — the extensions.gnome.org
+  review guidelines rule by rule against this extension: which rules it already
+  satisfies and why a reviewer may think otherwise, what the 0.2.4 rejection of
+  2026-12-17 turned up and what is still open (`@tag:process`).
 - [`promotion.md`](promotion.md) — the public presence: the GitHub wiki, the
   extensions.gnome.org listing, how the published screenshots are regenerated
   and how a release is uploaded to the store by hand (`@tag:process`).

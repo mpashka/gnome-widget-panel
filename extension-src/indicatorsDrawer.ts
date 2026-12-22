@@ -78,7 +78,6 @@ const IndicatorClone = GObject.registerClass(
                 GObject.BindingFlags.SYNC_CREATE
             );
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
 
             this._parent.bind_property_full(
@@ -104,7 +103,6 @@ const IndicatorClone = GObject.registerClass(
                 null
             );
 
-            // Get indicator menu properties -----------------------------------
             if (this._ind.menu) {
                 this._indActor = this._ind.menu.sourceActor;
                 this._indArrow = this._ind.menu.arrowAlignment;
@@ -161,7 +159,6 @@ const IndicatorClone = GObject.registerClass(
                 this._toggleMenuProps(this.mapped);
             });
 
-            // START CODE VERTICAL
             this.connect_after('notify::' + this.orientStr, () => {
                 if (this._ind.menu) {
                     if (this[this.orientStr]) {
@@ -186,7 +183,6 @@ const IndicatorClone = GObject.registerClass(
                 }
             });
 
-            // Connect actions -------------------------------------------------
             this.connect('button-press-event', (obj, event) => {
                 if (event.get_button() === 2) {
                     // AppIndicator roles are dynamic, so we cant handle them!
@@ -247,7 +243,6 @@ const IndicatorClone = GObject.registerClass(
             );
         }
 
-        // Find indicator childs and add containers recursively ----------------
         _findIndChilds(indContainer, container) {
             let childs = indContainer.get_children();
             for (let c = 0; c < childs.length; c++) {
@@ -282,7 +277,6 @@ const IndicatorClone = GObject.registerClass(
                         GObject.BindingFlags.SYNC_CREATE
                     );
 
-                    // START CODE VERTICAL
                     this.bind_property(
                         this.orientStr,
                         this._containers[i],
@@ -339,7 +333,6 @@ const IndicatorClone = GObject.registerClass(
             }
         }
 
-        // Add indicator childs to their parent container ----------------------
         _addChildToContainer(child, container) {
             this._indChilds.push(child);
             let j = this._indChilds.indexOf(child);
@@ -436,7 +429,6 @@ const IndicatorClone = GObject.registerClass(
                     this._childs[j],
                     'text',
                     GObject.BindingFlags.SYNC_CREATE,
-                    // START CODE VERTICAL
                     (binding, value) => {
                         if (this[this.orientStr])
                             value = value.replace(/\s/g, '\n');
@@ -453,7 +445,6 @@ const IndicatorClone = GObject.registerClass(
             }
         }
 
-        // Remove indicator childs ---------------------------------------------
         _removeChildFromContainer(child, container) {
             if (this._indChilds) {
                 let j = this._indChilds.indexOf(child);
@@ -475,14 +466,12 @@ const IndicatorClone = GObject.registerClass(
                 if (on) {
                     this._ind.menu.sourceActor = this;
                     this._ind.menu._arrowAlignment = 0.5;
-                    // START CODE VERTICAL
                     if (this[this.orientStr])
                         this._ind.menu._boxPointer._userArrowSide =
                             St.Side.LEFT;
                 } else {
                     this._ind.menu.sourceActor = this._indActor;
                     this._ind.menu.arrowAlignment = this._indArrow;
-                    // START CODE VERTICAL
                     this._ind.menu._boxPointer._userArrowSide = St.Side.TOP;
                 }
             } else {
@@ -493,7 +482,6 @@ const IndicatorClone = GObject.registerClass(
                         this._ind.arcMenu._arrowAlignment = 0.5;
                         this._ind.arcMenuContextMenu.sourceActor = this;
                         this._ind.arcMenuContextMenu._arrowAlignment = 0.5;
-                        // START CODE VERTICAL
                         if (this[this.orientStr]) {
                             this._ind.arcMenu._boxPointer._userArrowSide =
                                 St.Side.LEFT;
@@ -507,7 +495,6 @@ const IndicatorClone = GObject.registerClass(
                             this._indActor;
                         this._ind.arcMenuContextMenu.arrowAlignment =
                             this._indArrow;
-                        // START CODE VERTICAL
                         this._ind.arcMenu._boxPointer._userArrowSide =
                             St.Side.TOP;
                         this._ind.arcMenuContextMenu._boxPointer._userArrowSide =
@@ -624,7 +611,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 null
             );
 
-            // START CODE VERTICAL
             this._alwaysBox.bind_property_full(
                 'height',
                 this._dividerBox,
@@ -643,7 +629,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 null
             );
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
 
             this._parent.bind_property_full(
@@ -712,7 +697,6 @@ export const IndicatorsDrawer = GObject.registerClass(
             if (clone.get_parent() !== box) box.add_child(clone);
         }
 
-        // Start cloning indicators --------------------------------------------
         _cloneIndicators(box, child) {
             if (
                 // this._ind is null error of user 'from the 51st state'!
@@ -723,7 +707,11 @@ export const IndicatorsDrawer = GObject.registerClass(
                 child.firstChild !== STATUSAREA['dateMenu'] &&
                 child.firstChild !== STATUSAREA['quickSettings']
             ) {
-                // Calculate real position of indicator in panel and ensure.
+                // A clone's position is its index across the three panel boxes
+                // read left to right, with the three indicators this drawer
+                // never clones spliced out so the indices match the clone list.
+                // Every existing clone is renumbered too, because its index
+                // shifts whenever an indicator appears or disappears.
                 let l = LEFTBOX.get_children();
                 let c = CENTERBOX.get_children();
                 let r = RIGHTBOX.get_children();
@@ -739,7 +727,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 for (let clone of clones)
                     clone._pos = a.indexOf(clone._ind.get_parent());
 
-                // Get indicator role from statusarea
                 let role = '';
                 for (role in STATUSAREA) {
                     if (child.firstChild === STATUSAREA[role]) {
@@ -751,13 +738,11 @@ export const IndicatorsDrawer = GObject.registerClass(
                     return;
                 this._cloned.push(child.firstChild);
 
-                // Get 'always' state of indicator
                 if (['apps-menu', 'places-menu'].includes(role)) return;
 
                 let alwaysRoles = this._sets.get_strv('always');
                 let always = this._forceAlways || alwaysRoles.includes(role);
 
-                // Create clone of indicator
                 let clone = new IndicatorClone(
                     this,
                     child.firstChild,

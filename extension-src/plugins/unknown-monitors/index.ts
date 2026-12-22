@@ -22,18 +22,18 @@ const DEFAULTS = {
 
 const UnknownMonitorsButton = GObject.registerClass(
     class UnknownMonitorsButton extends St.Button {
-        _init(parent, options) {
-            this._parent = parent;
-            this._settings = parent._sets;
-            this._asks = options.onUnknown !== 'no-preset';
-
-            super._init({
+        constructor(parent, options) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,
                 can_focus: true,
                 child: buildButtonContent({}, DEFAULTS),
             });
+
+            this._parent = parent;
+            this._settings = parent._sets;
+            this._asks = options.onUnknown !== 'no-preset';
 
             this._tooltip = new St.Label({
                 style_class: 'dash-label',

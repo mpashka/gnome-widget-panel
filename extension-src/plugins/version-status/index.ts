@@ -53,7 +53,15 @@ let runningLabel = null;
 
 const VersionStatusButton = GObject.registerClass(
     class VersionStatusButton extends St.Button {
-        _init(parent) {
+        constructor(parent) {
+            super({
+                style_class: 'button ctlBtn',
+                reactive: true,
+                track_hover: true,
+                can_focus: true,
+                child: buildButtonContent({}, DEFAULTS),
+            });
+
             this._parent = parent;
             this._destroyed = false;
             this._stateClass = null;
@@ -62,14 +70,6 @@ const VersionStatusButton = GObject.registerClass(
             // report", so starting visible would flash a button on every login
             // that then vanishes.
             this.selfHidden = true;
-
-            super._init({
-                style_class: 'button ctlBtn',
-                reactive: true,
-                track_hover: true,
-                can_focus: true,
-                child: buildButtonContent({}, DEFAULTS),
-            });
 
             this._tooltip = new St.Label({
                 style_class: 'dash-label',
@@ -147,7 +147,7 @@ const VersionStatusButton = GObject.registerClass(
             // re-resolve: the host applies visibility itself once the widgets
             // are built.
             if (this.get_parent())
-                this._parent?.updateWidgetVisibility?.();
+                this._parent?.updateWidgetVisibility();
         }
 
         _onHoverChanged() {

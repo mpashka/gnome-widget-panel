@@ -86,8 +86,8 @@ async function readBookmarks() {
 
 const FavoritesButton = GObject.registerClass(
     class FavoritesButton extends St.Button {
-        _init(options) {
-            super._init({
+        constructor(options) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,

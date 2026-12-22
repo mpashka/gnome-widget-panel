@@ -30,5 +30,6 @@ Back to the [repository index](../index.md).
 - [`clickModifiers.test.mjs`](clickModifiers.test.mjs) — `clickModifiers` strips lock modifiers and button masks so a plain click reads as 0, keeping Shift and Ctrl (issue #3)
 - [`pulseOpacity.test.mjs`](pulseOpacity.test.mjs) — the attention-pulse opacity curve: full to dim and back, symmetry, monotonic steps, a hard blink, the opacity range
 - [`sniPixmap.test.mjs`](sniPixmap.test.mjs) — the StatusNotifierItem helpers of app-notifications: watcher entries, the status-area role, which icon an item shows, the pixmap size and theme file picked, the tooltip
+- [`packaging.test.mjs`](packaging.test.mjs) — what the built tree must look like for extensions.gnome.org: no documentation, no tooling comments, `LICENSE` present, only documented `metadata.json` keys, the standalone-GJS marker
 - [`ui/`](ui/index.md) — headless GNOME Shell UI test harness, the regression tests (`t-*.sh`) and the feature-debug stub
 - [`prefs/`](prefs/index.md) — the preferences process: builds and clicks through every widget's settings page

@@ -194,9 +194,5 @@ function openChooser(row, initial, apply) {
 
     dialog.set_child(box);
 
-    const root = row.get_root();
-    if (root && typeof dialog.present === 'function')
-        dialog.present(root);
-    else if (typeof dialog.present === 'function')
-        dialog.present(null);
+    dialog.present(row.get_root());
 }

@@ -68,6 +68,19 @@ lines, so the build runs a post-processor after `tsc` (`./gwp build`) that
 reinserts them. When you change the build or the emitted layout, keep that
 step working and check the built `extension/*.js`.
 
+What else `./gwp build` does to the shipped tree, and why — the rules behind it
+are [`process/ego-best-practices.md`](process/ego-best-practices.md):
+
+- **`// @ts-nocheck` and `// @tag:<slug>` are stripped** from the generated
+  `.js`/`.gjs`. They address this repository's tooling, and as the first line of
+  every shipped file they read to a reviewer as a token aimed at a machine.
+  Keep writing them in `extension-src/` — that is where the grep looks.
+- **`*.md` is not copied** into `extension/`. The per-directory `README.md` and
+  `index.md` are 150 KB the extension never reads, and EGO rejects submissions
+  carrying unnecessary data. Documentation about a widget stays beside its source.
+- **`LICENSE` is copied in**, because five shipped files carry the upstream
+  copyright header and point at the copy of the GPL that ships with the program.
+
 ## No synchronous I/O on the Shell thread
 
 EGO forbids it. Never call sync file APIs (`GLib.file_get_contents` /

@@ -194,13 +194,13 @@ export async function releaseNotesUrl(): Promise<string> {
 // in the prefs process it is not, so fall back to `gnome-shell --version`.
 async function gnomeShellVersion() {
     try {
-        // Only importable inside the gnome-shell process.
-        // eslint-disable-next-line no-undef
-        const Config = imports.misc.config;
-        if (Config && Config.PACKAGE_VERSION)
+        // The resource exists only inside the gnome-shell process, so the import
+        // has to be dynamic: a static one would break the preferences process.
+        const Config = await import('resource:///org/gnome/shell/misc/config.js');
+        if (Config.PACKAGE_VERSION)
             return String(Config.PACKAGE_VERSION);
     } catch (_e) {
-        // Not in the Shell process (or legacy imports unavailable).
+        // Not in the Shell process.
     }
     const out = await runCommand(['gnome-shell', '--version']);
     if (out) {

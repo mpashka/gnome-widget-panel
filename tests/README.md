@@ -171,6 +171,14 @@ Tests import the compiled output from `../extension/` (a build artifact), so the
   through every widget's settings page, catching the `undefined`-in-initializer
   class that makes a settings button silently do nothing.
 
+- `packaging.test.mjs` — the shipped tree against the EGO review guidelines
+  ([`../docs/process/ego-best-practices.md`](../docs/process/ego-best-practices.md)):
+  no `*.md` in the build, no `// @tag:`/`// @ts-nocheck` in the generated
+  JavaScript, `LICENSE` beside the code that cites it, only documented keys in
+  `metadata.json`, and the `#!@GJS@ -m` marker on the standalone helpers. These
+  are build invariants, not logic — a reviewer finding them again costs weeks in
+  the review queue, so they fail here instead.
+
 ## Adding tests
 
 Prefer extracting pure logic into a gi-free module (like `tooltipTemplate.ts` and

@@ -10,6 +10,7 @@ Parent: [documentation](../index.md).
 - `releases.json` — machine-readable release ledger (version, code, date, supported GNOME versions, notes URL, issues), read by the Release workflow
 - [`bug-report-howto.md`](bug-report-howto.md) — searching existing issues before filing one, and the rule for filing bugs (configuration plus screenshot or screencast)
 - [`bug-fixing-workflow.md`](bug-fixing-workflow.md) — the staged bug-fixing workflow, the subagent roles that drive it and the debugging methods for Shell-only bugs
+- [`ego-best-practices.md`](ego-best-practices.md) — the extensions.gnome.org review guidelines rule by rule against this extension: what it satisfies, what the 0.2.4 rejection cost, what is still open
 - [`promotion.md`](promotion.md) — the public presence: the GitHub wiki, the extensions.gnome.org listing, the published screenshots and the manual store upload
 - [`ux.md`](ux.md) — the interaction bar every widget is held to: design from the use case, weigh steps by frequency, preserve state through Undo, earn a shortcut
 - [`code-quality.md`](code-quality.md) — modularity, uniform naming across the codebase and per-widget documentation: the rules that keep the cost of change from growing

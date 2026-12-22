@@ -20,16 +20,8 @@ import {animateTooltipVisibility, positionTooltip} from './tooltip.js';
 
 const AlertButton = GObject.registerClass(
     class AlertButton extends St.Button {
-        _init(parent, alerts) {
-            this._parent = parent;
-            this._alerts = alerts;
-            this._stateClass = null;
-            // Starting hidden: the common case is nothing to report, and a
-            // button that flashed on every login before vanishing would train
-            // the user to ignore it.
-            this.selfHidden = true;
-
-            super._init({
+        constructor(parent, alerts) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,
@@ -39,6 +31,14 @@ const AlertButton = GObject.registerClass(
                     style_class: 'system-status-icon',
                 }),
             });
+
+            this._parent = parent;
+            this._alerts = alerts;
+            this._stateClass = null;
+            // Starting hidden: the common case is nothing to report, and a
+            // button that flashed on every login before vanishing would train
+            // the user to ignore it.
+            this.selfHidden = true;
 
             this._tooltip = new St.Label({
                 style_class: 'dash-label',
@@ -85,7 +85,7 @@ const AlertButton = GObject.registerClass(
                 return;
             this.selfHidden = selfHidden;
             if (this.get_parent())
-                this._parent?.updateWidgetVisibility?.();
+                this._parent?.updateWidgetVisibility();
         }
 
         _onHoverChanged() {

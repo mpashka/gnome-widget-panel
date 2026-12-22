@@ -163,8 +163,13 @@ export class SessionInhibitor {
         }
     }
 
-    /** Release the inhibitor. `silent` skips the `onChanged` call (teardown). */
-    release(silent = false) {
+    /**
+     * Release the inhibitor. `silent` skips the `onChanged` call (teardown).
+     * `cancellable` is `null` for the release issued from `destroy()`: that call
+     * must outlive the object, and a cancelled Uninhibit leaves the session
+     * inhibited with nobody left to release the cookie.
+     */
+    release(silent = false, cancellable = this._cancellable) {
         if (this._cookie === null)
             return;
         const cookie = this._cookie;
@@ -176,7 +181,7 @@ export class SessionInhibitor {
                 'Uninhibit',
                 new GLib.Variant('(u)', [cookie]),
                 null,
-                this._cancellable,
+                cancellable,
                 (connection, result) => {
                     try {
                         connection.call_finish(result);
@@ -196,7 +201,7 @@ export class SessionInhibitor {
      */
     destroy() {
         this._destroyed = true;
-        this.release(true);
+        this.release(true, null);
         this._cancellable.cancel();
         this._onChanged = null;
     }

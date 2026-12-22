@@ -355,8 +355,6 @@ export const BreakTimerGraph = GObject.registerClass(
             this._state = advance(this._state, this._timers, input);
             if (this._state.dayReset)
                 this._logDayReset(this._state.dayReset);
-            if (this._state.awayReport)
-                this._logAway(this._state.awayReport);
             // The pause ran out inside advance(): hand the screen back with it,
             // or the keep-awake would outlive the pause that asked for it.
             if (this._pauseInhibitor.held &&
@@ -417,23 +415,13 @@ export const BreakTimerGraph = GObject.registerClass(
             this.queue_repaint();
         }
 
-        // One line per away stretch of two minutes or more that ended, with
-        // the touches tolerated on the way: the data AWAY_TOUCH_SECONDS is
-        // tuned by.
-        _logAway({awaySeconds, touches, touchSeconds, inputSeconds}) {
-            const tolerated = touches > 0
-                ? `, ${touches} touch${touches === 1 ? '' : 'es'} (${touchSeconds} s) tolerated`
-                : '';
-            console.log(`break-timer: away ${awaySeconds} s${tolerated}, ended by ${inputSeconds} s of input`);
-        }
-
         _logDayReset(reason) {
             console.log(`break-timer: a new working day — ${DAY_RESET_LOG[reason] ?? reason}`);
         }
 
         _openPreferences() {
             try {
-                this._parent?.openPreferences?.();
+                this._parent?.openPreferences();
             } catch (error) {
                 logError(error, 'break-timer: could not open the preferences window');
             }
@@ -477,16 +465,12 @@ export const BreakTimerGraph = GObject.registerClass(
         // separate, stronger answer — it silences both stages — and is fed to
         // advance() as `inhibited` rather than mixed in here.
         _canInterrupt() {
-            try {
-                if (Main.sessionMode?.isLocked)
+            if (Main.sessionMode.isLocked)
+                return false;
+            const monitors = Main.layoutManager.monitors.length;
+            for (let index = 0; index < monitors; index++) {
+                if (global.display.get_monitor_in_fullscreen(index))
                     return false;
-                const monitors = Main.layoutManager?.monitors?.length ?? 0;
-                for (let index = 0; index < monitors; index++) {
-                    if (global.display.get_monitor_in_fullscreen(index))
-                        return false;
-                }
-            } catch (error) {
-                // Shell internals moved: assume interrupting is fine.
             }
             return true;
         }

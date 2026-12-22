@@ -284,6 +284,15 @@ const CtlActions = GObject.registerClass(
                 GLib.Source.remove(this._timeoutId);
                 this._timeoutId = null;
             }
+            // A teardown while the handle is held — a screen lock mid-drag, a
+            // live widget reload — would otherwise leave the modal grab taken,
+            // the handle invisible and the pointer stuck on the move cursor.
+            if (this._grab !== null) {
+                Main.popModal(this._grab);
+                this._grab.dismiss();
+                this._grab = null;
+                setDragCursor('DEFAULT');
+            }
             // NB: this is a Clutter.Action, not an actor — it has no
             // `super.destroy()`. Calling it threw "super.destroy is not a
             // function", which aborted ControlButton.destroy() → the whole
@@ -464,7 +473,6 @@ export const ControlButton = GObject.registerClass(
                 return GLib.SOURCE_PROPAGATE;
             });
 
-            // START CODE VERTICAL
             // Keep this control button's orientation in sync with the panel so
             // the gestures in CtlActions can read `this[this.orientStr]`, and
             // point the (Settings) menu arrow at the correct side. The former
@@ -539,7 +547,6 @@ export const ControlButton = GObject.registerClass(
             this._parent._relocate(false);
         }
 
-        // START CODE VERTICAL
         // Toggle horizontal <-> vertical by writing the single `orientation`
         // enum; the panel's `changed::orientation` handler applies the layout,
         // rotates the graph widgets and relocates. (Going vertical uses the
@@ -558,6 +565,15 @@ export const ControlButton = GObject.registerClass(
             if (this._ctlActions) {
                 this._ctlActions.destroy();
                 this._ctlActions = null;
+            }
+            // Destroying the source actor does not destroy its PopupMenu: the
+            // boxpointer stays in Main.uiGroup, the entry stays in
+            // Main.panel.menuManager and PopupMenuBase keeps its sessionMode
+            // handler. The panel is rebuilt on every unlock, so one unreleased
+            // menu per lock would accumulate for the whole session.
+            if (this.menu) {
+                this.menu.destroy();
+                this.menu = null;
             }
             super.destroy();
         }

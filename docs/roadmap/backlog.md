@@ -237,3 +237,45 @@ the full value stays reachable. Two menus cut text that nothing then reveals:
   title.
 - [ ] `gnome-menu` — an application name is ellipsized rather than widening the
   popup. Same fix, or a narrower right-hand column so full names fit.
+
+### Left over from the EGO guidelines audit (gwp-3, 2026-12-22)
+
+Everything the audit found that was not fixed in the same pass, with the reason
+it stayed. The rules and the full verdict:
+[`../process/ego-best-practices.md`](../process/ego-best-practices.md).
+
+- [ ] **`_destroyed` flags instead of a `Gio.Cancellable`** in nine classes
+  (`sessionInhibitor`, `controlButton`, `cpuGraph`, `breakTimerGraph`,
+  `version-status`, `favorites`, `aiAgentUsageGraph`, `caffeine`, and
+  `aiCollector._running`). The guidelines say not to guard a lifecycle with a
+  boolean; two of these already own a cancellable and keep the flag beside it. A
+  systematic sweep of async continuations, not a local fix.
+- [ ] **`GBinding`s are never unbound.** `bind_property` returns a binding
+  dropped only on finalize, so after a live widget reload the transform keeps
+  firing against a disposed target — `controlButton.ts`, `clock/dateButton.ts`,
+  `ubuntu-system-status/quickButton.ts`, `indicatorsDrawer.ts`. Keep the returned
+  binding and `unbind()` it in `destroy()`.
+- [ ] **`mainPanel.ts` re-arms during teardown.** `destroy()` → `_deactivate()`
+  releases the pointer watch and then calls `show()`, which can add it back
+  because the mode is never reset: with the extension disabled the Shell keeps
+  calling the handler and moving the top bar. Reset the mode at the top of
+  `_deactivate()` or guard `_afterShown()`. (`_hideTimeoutId` there is dead code —
+  removed nowhere because it is assigned nowhere.)
+- [ ] **`extension.ts` destroys children before removing its own sources**, the
+  reverse of the documented order. Nothing leaks today; a throw from a child's
+  `destroy()` would leave an armed source.
+- [ ] **`version-status` ships but cannot work from the store** — it reads
+  `build-stamp.json`, which `pack.sh` excludes on purpose. Skip registering and
+  listing it when the stamp is absent.
+- [ ] **Glyphs where the guidelines want widgets**: `○◔◑◕●` as a fill meter,
+  `⧗` and `●` as icons, substituted by code into the tooltip template. Replacing
+  them with `St.Icon`/`BarLevel` stops the tooltip being a text template — a
+  product decision, not a review fix.
+- [ ] **`indicatorsDrawer` role lookup falls through to the last key**: `for (role
+  in STATUSAREA)` leaves `role` holding the last key iterated when the indicator
+  is not in `statusArea` at all, so an unregistered indicator is filtered or
+  pinned under somebody else's role. Pre-existing upstream behaviour, spotted
+  while reading for the audit.
+- [ ] **`indicatorsDrawer` marks `_cloned` before the `apps-menu`/`places-menu`
+  bail-out**, so those two are recorded as cloned while no clone exists and stay
+  skipped for good.

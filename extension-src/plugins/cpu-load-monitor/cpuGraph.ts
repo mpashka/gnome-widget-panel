@@ -97,17 +97,15 @@ export const CpuGraph = GObject.registerClass(
             // Temperature discovery reads sysfs; it runs async and stores the
             // resolved path when ready. First ticks with a null path are fine.
             this._temperaturePath = null;
-            this._findCpuTemperaturePath()
-                .then(path => {
-                    if (!this._destroyed)
-                        this._temperaturePath = path;
-                })
-                .catch(error =>
-                    logError(
-                        error,
-                        'Floating Mini Panel CPU temperature discovery'
-                    )
-                );
+            this._findCpuTemperaturePath().then(path => {
+                if (!this._destroyed)
+                    this._temperaturePath = path;
+            });
+            // Both reads run on every tick, so a lasting failure — an
+            // unreadable /proc/stat, a thermal zone that went away — is
+            // reported once instead of twice a second for the whole session.
+            this._loadFailureReported = false;
+            this._temperatureFailureReported = false;
             this._temperature = null;
             this._lastLoad = 0;
             this._tooltip = new St.Label({
@@ -144,7 +142,10 @@ export const CpuGraph = GObject.registerClass(
                 const total = fields.reduce((sum, value) => sum + value, 0);
                 return {idle, total};
             } catch (error) {
-                logError(error, 'Floating Mini Panel CPU graph');
+                if (!this._loadFailureReported) {
+                    this._loadFailureReported = true;
+                    logError(error, 'widget-panel: CPU graph');
+                }
                 return null;
             }
         }
@@ -155,22 +156,25 @@ export const CpuGraph = GObject.registerClass(
             return new TextDecoder().decode(contents).trim();
         }
 
+        // Thermal zones are numbered from 0 without gaps, so the first
+        // unreadable `type` is the end of the list, not a failure: a machine
+        // with four zones must return its fallback, not throw out of the loop.
         async _findCpuTemperaturePath() {
-            try {
-                let fallback = null;
-                for (let index = 0; index < 32; index++) {
-                    const base = `/sys/class/thermal/thermal_zone${index}`;
-                    const type = await this._readText(`${base}/type`);
-                    if (type === 'x86_pkg_temp')
-                        return `${base}/temp`;
-                    if (type === 'TCPU')
-                        fallback = `${base}/temp`;
+            let fallback = null;
+            for (let index = 0; index < 32; index++) {
+                const base = `/sys/class/thermal/thermal_zone${index}`;
+                let type;
+                try {
+                    type = await this._readText(`${base}/type`);
+                } catch (_error) {
+                    break;
                 }
-                return fallback;
-            } catch (error) {
-                logError(error, 'Floating Mini Panel CPU temperature discovery');
-                return null;
+                if (type === 'x86_pkg_temp')
+                    return `${base}/temp`;
+                if (type === 'TCPU')
+                    fallback = `${base}/temp`;
             }
+            return fallback;
         }
 
         async _readCpuTemperature() {
@@ -180,7 +184,10 @@ export const CpuGraph = GObject.registerClass(
                 const value = Number(await this._readText(this._temperaturePath));
                 return Number.isFinite(value) ? value / 1000 : null;
             } catch (error) {
-                logError(error, 'Floating Mini Panel CPU temperature');
+                if (!this._temperatureFailureReported) {
+                    this._temperatureFailureReported = true;
+                    logError(error, 'widget-panel: CPU temperature');
+                }
                 return null;
             }
         }
@@ -194,7 +201,7 @@ export const CpuGraph = GObject.registerClass(
             this._sampling = true;
             this._doSample()
                 .catch(error =>
-                    logError(error, 'Floating Mini Panel CPU sample')
+                    logError(error, 'widget-panel: CPU sample')
                 )
                 .finally(() => {
                     this._sampling = false;

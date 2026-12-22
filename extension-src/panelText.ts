@@ -33,8 +33,8 @@ export const PanelText = GObject.registerClass(
         // node; `options.layoutText(layout, text)` fills the Pango layout, so a
         // caller with markup (the clock) can parse it without this module
         // knowing anything about markup.
-        _init(options = {}) {
-            super._init({
+        constructor(options = {}) {
+            super({
                 style_class: options.styleClass ?? '',
                 y_align: Clutter.ActorAlign.CENTER,
                 x_align: Clutter.ActorAlign.CENTER,
@@ -43,6 +43,7 @@ export const PanelText = GObject.registerClass(
             this._text = '';
             this._rotated = false;
             this._rotateDir = 'right';
+            this._drawFailureReported = false;
             this.connect('repaint', () => this._draw());
             this.connect('notify::mapped', () => {
                 if (this.mapped)
@@ -116,7 +117,12 @@ export const PanelText = GObject.registerClass(
                 this._applyText(layout);
                 PangoCairo.show_layout(context, layout);
             } catch (error) {
-                logError(error, 'GNOME Widget Panel: panel text draw failed');
+                // Once per actor: this is the 'repaint' handler, so a failure
+                // that persists would otherwise write a line per frame.
+                if (!this._drawFailureReported) {
+                    this._drawFailureReported = true;
+                    logError(error, 'widget-panel: panel text draw failed');
+                }
             } finally {
                 context.$dispose();
             }
