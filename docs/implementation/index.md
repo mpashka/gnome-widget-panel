@@ -11,6 +11,9 @@ settings plumbing behind them. The user-visible side of the same features is in
 
 - [`architecture.md`](architecture.md) — host/plugin architecture, configuration
   as the source of truth and the plugin contract (`@tag:mechanism`).
+- [`alerts.md`](alerts.md) — how the extension tells its user about its own
+  failures: the registry every producer publishes into and the panel mark that
+  draws them (`@tag:alerts`).
 - [`ai-collector.md`](ai-collector.md) — the AI activity collector the extension
   owns: why it is not a widget's job, what it collects, its settings and its
   lifecycle (`@tag:ai-collector`).

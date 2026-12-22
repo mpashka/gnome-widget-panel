@@ -6,7 +6,17 @@ Back to the [user guide](index.md). This page says what each widget **is**; for
 what people **do** with it — one page per goal, with the gestures it costs — see
 the [use cases](use-cases/index.md).
 
-Every item on the panel is a **widget**. You add, remove, reorder and configure
+Two things on the panel are **not** widgets and are not in this catalog: the
+drag handle at one end, and the **alert mark** at the other — a ⚠ triangle that
+appears only when the extension has something to tell you about itself (amber:
+it did what it safely could and something is missing; red: it cannot do the job
+at all). Hovering it says what and why. It cannot be removed, because a warning
+nobody configured is a warning nobody would get; while there is nothing to warn
+about it takes no space at all. What it reports today: the panel left Claude's
+status line alone because it belongs to somebody else
+([connect Claude](use-cases/ai-agents/connect-claude.md)).
+
+Everything else on the panel is a **widget**. You add, remove, reorder and configure
 them in the preferences UI (`gnome-extensions prefs
 gnome-widget-panel@mpashka.github.com`, or the gear button in the Extensions
 app). Changes apply live.

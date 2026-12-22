@@ -139,6 +139,16 @@ Tests import the compiled output from `../extension/` (a build artifact), so the
   runs, settings that are not a JSON object), and which files each state may
   write — including that a foreign status line survives the install decision
   untouched.
+- `slotAlert.test.mjs` — `claudeSlotAlert` from
+  [`../extension-src/plugins/ai-agent-usage/slotAlert.ts`](../extension-src/plugins/ai-agent-usage/slotAlert.ts):
+  the three states the panel refuses to write in each say what was found, what it
+  would have run instead and why Claude usage is missing; the states it handles
+  by itself say nothing at all.
+- `alerts.test.mjs` — `AlertRegistry`/`summarizeAlerts` from
+  [`../extension-src/alerts.ts`](../extension-src/alerts.ts): no alert means no
+  mark on the panel, an error outranks a warning, a producer replaces its own
+  alert instead of adding a second one, and re-publishing an unchanged verdict
+  wakes no watcher.
 - `hookStdin.test.mjs` — `READ_STDIN_FN` from
   [`../extension-src/plugins/ai-agent-usage/hookStdin.ts`](../extension-src/plugins/ai-agent-usage/hookStdin.ts):
   the generated Claude hook reads fd 0 as a Unix stream (Claude passes hook input

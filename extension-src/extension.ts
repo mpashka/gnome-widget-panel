@@ -35,6 +35,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {AiCollector} from './aiCollector.js';
+import {createAlertButton} from './alertButton.js';
+import {AlertRegistry} from './alerts.js';
 import {
     migrateLegacyConfigIfNeeded,
     migrateTileTopBarMode,
@@ -65,7 +67,7 @@ const Alignment = {
 
 const FloatingMiniPanel = GObject.registerClass(
     class FloatingMiniPanel extends St.BoxLayout {
-        constructor(sets, extensionPath, extension, aiCollector) {
+        constructor(sets, extensionPath, extension, aiCollector, alerts) {
             super({
                 name: 'FloatingMiniPanel',
                 style_class: 'button',
@@ -168,6 +170,16 @@ const FloatingMiniPanel = GObject.registerClass(
             );
             for (const {actor} of this._plugins)
                 this.add_child(actor);
+
+            // Alert mark ------------------------------------------------------
+            // Last, and kept last: a live reload places the configured widgets
+            // at child indices 1..n, which pushes whatever follows them along,
+            // so appending here needs no index arithmetic anywhere else. It is
+            // not in the `widgets` key — like the control button, the panel
+            // builds it, and no configuration can take it away. See alerts.ts.
+            this._alertBtn = createAlertButton(this, alerts);
+            this.add_child(this._alertBtn);
+
             this._indsDrawer =
                 this._plugins.find(p => p.id === 'app-notifications')?.actor ??
                 null;
@@ -810,7 +822,12 @@ export default class FloatingMiniPanelExtension extends Extension {
         this._floatingMiniPanel = null;
         // Before the panel, which is then built from the right preset at once.
         this._monitorWatcher = new MonitorWatcher(this._settings);
-        this._aiCollector = new AiCollector(this.path, this._settings);
+        // Before the collector: it reports into the registry from its very first
+        // hook install. The registry belongs to the extension and not to the
+        // panel for the same reason the collector does — the panel is destroyed
+        // on every screen lock, and a warning that still stands must survive it.
+        this._alerts = new AlertRegistry();
+        this._aiCollector = new AiCollector(this.path, this._settings, this._alerts);
         this._sessionModeId = Main.sessionMode.connect('updated', () =>
             this._syncPanelWithSession()
         );
@@ -834,7 +851,8 @@ export default class FloatingMiniPanelExtension extends Extension {
                 this._settings,
                 this.path,
                 this,
-                this._aiCollector
+                this._aiCollector,
+                this._alerts
             );
         }
     }
@@ -863,6 +881,8 @@ export default class FloatingMiniPanelExtension extends Extension {
         // registration and the helper child processes.
         this._aiCollector.destroy();
         this._aiCollector = null;
+        this._alerts.destroy();
+        this._alerts = null;
         this._settings = null;
     }
 }

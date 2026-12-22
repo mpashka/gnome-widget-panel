@@ -151,9 +151,11 @@ Grouped work items requested for the panel and widgets.
   writes only when the slot is free or already the panel's, and drops a segment
   only where a dispatcher actually reads `status_line.d/`
   (`plugins/ai-agent-usage/statusLineSlot.ts`).
-- [ ] Show `taken`, `orphan` and `unreadable` on the panel — the status line's
+- [x] Show `taken`, `orphan` and `unreadable` on the panel — the status line's
   own red lamp cannot, because the line is what is missing — with what was
   found and what the panel would write instead; gone the moment the state is.
+  Done by the panel's alert mark, which is a mechanism of its own and not
+  Claude's: `docs/implementation/alerts.md`.
 - [ ] One deliberate gesture that takes the slot, naming what it replaces.
 
 ### break-timer reminders

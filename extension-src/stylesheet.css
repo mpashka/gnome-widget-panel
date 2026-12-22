@@ -303,6 +303,20 @@
   color: #ffb82e;
 }
 
+/* The panel's own alert mark (see alerts.ts). Coloured by severity and by
+   nothing else: a mark that is always the same colour stops saying which of
+   "something is missing" and "nothing works" the user is looking at. Amber is
+   the same warning colour the build indicator above uses; red is the colour the
+   agent-status dot already means "needs you now" with. `panel-alert-none` is
+   deliberately absent: that state hides the button. */
+.panel-alert-warning {
+  color: #ffb82e;
+}
+
+.panel-alert-error {
+  color: #f03333;
+}
+
 /* screen-keyboard: the floating keyboard. Keys keep one width, so switching
    script or case never moves a key from under the pointer. */
 .gwp-screen-keyboard {

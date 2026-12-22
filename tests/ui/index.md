@@ -193,6 +193,12 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
   Clutter does it from C (session exit, or a destroyed parent), which never
   reaches a JS `destroy()` override: its one-second tick must stop all the same,
   with no "has been already disposed" in the shell log (gwp-344).
+- `t-38-alert-mark.sh` — the panel's alert mark: it exists without being in the
+  widget list, takes no space while nothing is wrong, shows the loudest alert
+  standing with its facts on hover, survives a widget reload as the last child,
+  and goes when its last cause is cleared (`@tag:alerts`, gwp-7). The alerts are
+  published into the registry by hand — the one producer today writes into the
+  user's own `~/.claude`, which this harness does not isolate.
 - [`driver/`](driver/gwp-test-driver@gwp.test/extension.js) — test-only GNOME
   Shell extension exporting `org.gwp.TestDriver.Eval` on the test session bus
   (replaces the removed `org.gnome.Shell.Eval`). Never enable it in a real

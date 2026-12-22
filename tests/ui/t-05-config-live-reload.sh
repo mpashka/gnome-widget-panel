@@ -51,8 +51,8 @@ ui_config_write '{"schema":1,"plugins":[
   {"id":"favorites","enabled":true,"options":{"iconSize":18}}]}'
 ui_wait_js "panel.get_children()[1]._panelPluginId === 'gnome-action'" 15 \
     || fail "reordering the config did not reorder the panel"
-assert_true "panel.get_children().map(c => c._panelPluginId ?? 'ctlBtn').join(',') === 'ctlBtn,gnome-action,cpu-load-monitor,favorites'" \
-    "the panel follows the configuration order"
+assert_true "panel.get_children().map(c => c._panelPluginId ?? c.constructor?.name).join(',') === 'ControlButton,gnome-action,cpu-load-monitor,favorites,AlertButton'" \
+    "the panel follows the configuration order, between the handle and the alert mark"
 assert_eq "$(ui_eval "plugin('cpu-load-monitor')._reloadProbe")" "42" \
     "reordering keeps the actors it moves"
 

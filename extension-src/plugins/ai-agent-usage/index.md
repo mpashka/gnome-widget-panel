@@ -60,6 +60,13 @@ See [`../../../docs/implementation/ai-collector.md`](../../../docs/implementatio
   which files `installHook()` may write in it (see "When somebody else owns the
   line" below). Unit-tested in
   [`../../../tests/statusLineSlot.test.mjs`](../../../tests/statusLineSlot.test.mjs).
+- `slotAlert.ts` — gi-free wording for the three states the panel refuses to
+  write in: `claudeSlotAlert(report, paths)` returns the alert the panel's mark
+  shows, or `null` when the state is one the panel handles by itself. Published
+  by the collector; see
+  [`../../../docs/implementation/alerts.md`](../../../docs/implementation/alerts.md).
+  Unit-tested in
+  [`../../../tests/slotAlert.test.mjs`](../../../tests/slotAlert.test.mjs).
 - `claudeStatusLine.ts` — gi-free normalization of the two Claude HTTP hook
   payloads: `normalizeClaudeStatusLine` (statusLine → the per-provider sample,
   including mapping `rate_limits.five_hour`/`seven_day` onto
@@ -297,12 +304,21 @@ and a segment dropped there is never run. `ours` compares the command, after
 else's. `ours` wins over an existing directory: nothing reads it then, but the
 line is the panel's and works.
 
-In `taken`, `orphan` and `unreadable` the panel writes nothing and logs the state
-once per collector start; the graph then gets no Claude usage, because that
-arrives through the status line. `configStatus()` reads the same decision and
-answers `ok` only for a file the slot actually runs — the hook in `ours`, the
-segment in `dispatched`. Showing the other states on the panel and a deliberate
-way to take the slot are on the [backlog](../../../docs/roadmap/backlog.md).
+In `taken`, `orphan` and `unreadable` the panel writes nothing; the graph then
+gets no Claude usage, because that arrives through the status line.
+`configStatus()` reads the same decision and answers `ok` only for a file the
+slot actually runs — the hook in `ours`, the segment in `dispatched`.
+
+Those three states are **said on the panel**, not only in the journal:
+[`slotAlert.ts`](slotAlert.ts) turns the verdict into words — what was found,
+what the panel would have run instead, and that it changes nothing by itself —
+and `aiCollector._reportSlot()` publishes it as the `claude-status-line` alert,
+so the panel's alert mark appears and says it on hover
+([`alerts.md`](../../../docs/implementation/alerts.md)). The alert is cleared the
+moment the state stops being wrong, and when collection is switched off. Claude
+not being installed raises nothing: that is a normal machine. A deliberate
+gesture that takes the slot is still on the
+[backlog](../../../docs/roadmap/backlog.md).
 
 The segment prints **only the lamp**, because everything else in the line is
 built from a payload that is not the panel's: the model, the place, the

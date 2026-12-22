@@ -36,6 +36,10 @@ import {
     claudePromptRequest,
     normalizeClaudeStatusLine,
 } from './plugins/ai-agent-usage/claudeStatusLine.js';
+import {
+    CLAUDE_SLOT_ALERT_ID,
+    claudeSlotAlert,
+} from './plugins/ai-agent-usage/slotAlert.js';
 
 // What an AI widget says while nothing is collecting. One owner for the wording,
 // because both AI widgets show it and it names a specific setting — two copies
@@ -96,9 +100,10 @@ function extractSession(payload) {
 
 
 export class AiCollector {
-    constructor(extensionPath, settings) {
+    constructor(extensionPath, settings, alerts) {
         this._extensionPath = extensionPath;
         this._settings = settings;
+        this._alerts = alerts;
 
         this._running = false;
         this._server = null;
@@ -247,7 +252,7 @@ export class AiCollector {
                 this._handleAgentEvent(msg)
             );
             this._server.listen_local(this._port, Soup.ServerListenOptions.IPV4_ONLY);
-            await ClaudeHook.installHook();
+            this._reportSlot(await ClaudeHook.installHook());
             await ClaudeHook.installEventHooks();
             await ClaudeHook.registerPort(this._port, this._secret);
             // The collector may have been stopped while the hook I/O was in
@@ -265,7 +270,24 @@ export class AiCollector {
         }
     }
 
+    // Whether the panel got Claude's status line, and what to tell the user when
+    // it did not. The slot is re-read on every start, so the verdict is
+    // re-published rather than remembered: a user who repaired the slot and
+    // switched collection off and on again sees the mark go.
+    _reportSlot(report) {
+        const alert = claudeSlotAlert(report, {
+            settingsPath: ClaudeHook.settingsPath(),
+            hookPath: ClaudeHook.hookPath(),
+            segmentsDir: ClaudeHook.segmentsDir(),
+        });
+        if (alert)
+            this._alerts?.apply(alert);
+        else
+            this._alerts?.clear(CLAUDE_SLOT_ALERT_ID);
+    }
+
     _stopClaude() {
+        this._alerts?.clear(CLAUDE_SLOT_ALERT_ID);
         if (this._registered) {
             // Best-effort, fire-and-forget: stop() is called from destroy(),
             // which cannot await.

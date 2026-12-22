@@ -41,10 +41,18 @@ telling you which file to edit would be one more step *and* a research task.
   connect the other.
 - **I use a custom status line already.** The panel does not replace a
   `statusLine` it did not write: your line stays as it is. The graph then gets
-  no Claude usage, because that arrives through the status line. To hand the
+  no Claude usage, because that arrives through the status line — and the panel
+  **says so**: an amber ⚠ appears at the end of the panel naming the command it
+  found, the hook it would have run instead, and that it changed nothing. It
+  goes away by itself once the slot stops being somebody else's. To hand the
   line to the panel, remove your `statusLine` setting and restart GNOME Shell;
   to keep your line *and* the panel's data, run a dispatcher that composes the
   line from `~/.claude/status_line.d/` — the panel drops its segment there.
+- **The ⚠ says the segment directory is read by nobody.**
+  `~/.claude/status_line.d/` exists but nothing in the status line runs it — an
+  abandoned experiment, or a dispatcher that was uninstalled. The panel does not
+  drop a segment nobody would read, and reports that instead of claiming
+  success. Remove the directory, or run a dispatcher again.
 - **What the panel's own line shows.** When the panel holds the slot, its hook
   prints the whole line — model, place, task, context percentage and both usage
   windows — built from Claude's own data, not from anything this extension is

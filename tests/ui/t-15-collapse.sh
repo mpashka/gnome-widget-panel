@@ -46,8 +46,12 @@ ui_eval "$ITEM_BY_LABEL('Expand').emit('activate', null); true" >/dev/null
 ui_wait_js "plugin('clock').visible" \
     || fail "activating 'Expand' did not bring the widgets back"
 assert_eq "$(ui_get collapsed)" "false" "expanding clears the collapsed key"
-assert_true "panel.get_children().every(c => c.visible)" \
-    "every child is visible again after expanding"
+assert_true "panel.get_children().filter(c => c.selfHidden !== true).every(c => c.visible)" \
+    "every child with something to show is visible again after expanding"
+# The alert mark has nothing to say in this test, and expanding used to put
+# every child back on screen regardless — including one that hid itself.
+assert_true "panel._alertBtn.selfHidden === true && panel._alertBtn.visible === false" \
+    "expanding does not put a self-hidden child back on screen"
 _ui_log "ok - Expand restores every widget"
 
 # --- collapsed state survives a widget live-reload ------------------------

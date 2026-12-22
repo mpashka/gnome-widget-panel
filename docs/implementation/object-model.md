@@ -154,6 +154,19 @@ one-time legacy-file migration is a separate async step
 Plugin `create(parent, options)` returns a GNOME Shell actor. Plugin order is
 the order in the config file.
 
+### `AlertButton`
+
+The panel's alert mark, built by the panel itself and kept as its **last** child,
+so the configured widgets keep child indices `1..n`. It is the second actor that
+is not a plugin and not in the `widgets` key (the first is the `ControlButton`
+below), because an alert has to reach a user who never configured a reporter for
+it. It owns one `dash-label` tooltip in `Main.uiGroup` and one subscription to
+the extension's `AlertRegistry`; both are released from the actor's `destroy`
+**signal**, since the panel disposes its children from C and a JS `destroy()`
+override would never run — and a leaked subscription would outlive the actor,
+the registry being the extension's and not the panel's. Design:
+[`alerts.md`](alerts.md).
+
 ### `ControlButton`
 
 The panel handle/menu button. It owns drag/move actions and long-press/click
@@ -187,7 +200,9 @@ Gesture notes:
 #### Collapsed state
 
 `collapsed` (boolean, GSettings) is the single source of truth. The panel's
-`_applyChildVisibility()` hides every child except the `ControlButton`, so what
+`_applyChildVisibility()` hides every child except the `ControlButton` — the
+alert mark included: collapsing is the user saying "out of my way", and a mark
+that ignored it would be the panel arguing with a deliberate gesture — so what
 remains on screen is the handle and its menu — the only way back. It is applied
 at startup, on `changed::collapsed` (so `gsettings` or a second session applies
 live) and again after a widget live-reload, because a newly built plugin actor
