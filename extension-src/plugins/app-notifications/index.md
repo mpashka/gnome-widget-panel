@@ -23,6 +23,13 @@ panel.
   28px apart. `stylesheet.css` gives the vertical `#extBtn` a 20px icon (the
   strip's width) with 4px of button padding, so both icon strips keep the same
   rhythm. Pinned by [`t-23-vertical-strip.sh`](../../../tests/ui/index.md).
+- An application's icon often arrives late: ubuntu-appindicators creates the
+  icon actor empty and sets its `gicon` only after the app's D-Bus proxy answers
+  and the icon loads. The drawer therefore copies every `St.Icon` child of an
+  indicator whether or not it has a `gicon` yet, and the `gicon` binding fills
+  the copy in. Copying only icons that already had one left an empty slot for
+  every slow app — and, as apps re-register, eventually for all of them
+  (gwp-627). Pinned by [`t-33-late-tray-icon.sh`](../../../tests/ui/index.md).
 
 ## Related docs
 

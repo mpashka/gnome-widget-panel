@@ -171,6 +171,9 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
 - `t-32-top-bar-monitors-changed.sh` — with `main-panel = hide` the GNOME top
   bar stays hidden across a monitor change, a taller bar (another scale) and a
   stray visibility update; a visible bar keeps its place (`@tag:main-panel`).
+- `t-33-late-tray-icon.sh` — an application indicator whose icon is set only
+  after the drawer looked (1.5s, as a slow AppIndicator proxy does) still shows
+  its icon, vertical and horizontal (gwp-627).
 - [`driver/`](driver/gwp-test-driver@gwp.test/extension.js) — test-only GNOME
   Shell extension exporting `org.gwp.TestDriver.Eval` on the test session bus
   (replaces the removed `org.gnome.Shell.Eval`). Never enable it in a real

@@ -321,10 +321,13 @@ const IndicatorClone = GObject.registerClass(
                         this._parent._alwaysBox.remove_child(this);
                     } else {
                         // Double check we found what we want and add it
-                        // to the corresponding container.
+                        // to the corresponding container. An St.Icon is
+                        // copied even before it has a gicon: AppIndicators
+                        // load theirs asynchronously, often after the settle
+                        // timeout, and the gicon binding fills the copy in.
                         if (
                             childs[c].content ||
-                            childs[c].gicon ||
+                            childs[c] instanceof St.Icon ||
                             childs[c].text
                         )
                             this._addChildToContainer(
@@ -372,8 +375,9 @@ const IndicatorClone = GObject.registerClass(
                 );
             }
 
-            // St.Icon (Extension or AppIndicator)
-            if (child.gicon) {
+            // St.Icon (Extension or AppIndicator), with or without its
+            // gicon yet — the binding below delivers a late one.
+            if (child instanceof St.Icon) {
                 // HACK for not realized St.Labels e.g. System Monitor
                 // to realize them, so a binding can be established.
                 if (child.get_next_sibling() instanceof St.Label)
@@ -509,9 +513,8 @@ const IndicatorClone = GObject.registerClass(
             }
 
             if (this._parent._cloned) {
-                this._parent._cloned.splice(
-                    this._parent._cloned.indexOf(this._ind, 1)
-                );
+                const i = this._parent._cloned.indexOf(this._ind);
+                if (i >= 0) this._parent._cloned.splice(i, 1);
             }
 
             if (this.get_parent()) {
