@@ -157,20 +157,27 @@ upload.
 
 ### The review state is watched for us
 
-Waiting for a verdict is not work, so it is not a session's job: the card
-`ego-review-monitoring` in the maintainer's local task dispatcher
-(`~/Projects/home/ai_dispatcher`, "Iron Uvarov") carries a `script` watch that
-runs `tools/ego-status.py --comparable` every few hours and messages Slack the
-moment a status, a reviewer comment or a Shexli finding moves. It goes through
-`cfg secret run` for the same reason as above — the systemd service holds no
-password. Set up with:
+Waiting for a verdict is not work, so it is not a session's job: the card `gwp-3`
+in the maintainer's local task dispatcher (`~/Projects/home/ai_dispatcher`, "Iron
+Uvarov") carries a `script` watch that runs `tools/ego-status.py --comparable`
+every few hours and raises the card the moment a status, a reviewer comment or a
+Shexli finding moves. It goes through `cfg secret run` for the same reason as
+above — the systemd service holds no password. Set up with:
 
 ```bash
-ai_dispatcher watch add ego-review-monitoring script \
-    --command "cfg secret run ego -- tools/ego-status.py --comparable" --every 4h \
+ai_dispatcher watch add gwp-3 script \
+    --command "cfg secret run ego -- tools/ego-status.py --comparable" \
+    --cwd ~/Projects/github/m_pashka/gnome-widget-panel --every 4h --name ego-status \
     --reason "вердикт ревьюера EGO по загруженной версии"
 ai_dispatcher watch list          # what it remembers about the review right now
 ```
+
+🚨 **Arm it again after every upload.** The watch is dropped when the card stops
+waiting, so a release leaves the next verdict unwatched: 0.2.4 was rejected on
+17 December 2026 and nobody noticed for five days, because the watch had been
+dropped on 8 November. Adding it is part of the release, not a follow-up — and a
+fresh watch stores its baseline on the first pass, so a verdict that arrived
+*before* it was armed is invisible unless `--was` names the state left behind.
 
 The page markup is unversioned and changes without notice, so an unparsed page is
 reported as an error, never as "nothing to see"; re-fix the selectors from

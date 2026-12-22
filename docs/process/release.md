@@ -350,6 +350,9 @@ What follows from it:
    Delete it once that history stops being worth reading — `git branch -D
    release/A.B.C` and `git push origin :release/A.B.C`; the version itself lives
    on `main` under its tag.
+9. **Arm the review watch again** — an upload that nobody watches is a verdict
+   found weeks late; the command and why it has to be re-armed are in
+   [`promotion.md`](promotion.md), "The review state is watched for us".
 
 To build a zip locally without releasing: `npm run pack` →
 `dist/<uuid>.shell-extension.zip`.
