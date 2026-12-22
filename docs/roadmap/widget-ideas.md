@@ -24,14 +24,14 @@ These XFCE plugins already have an equivalent here, so they are out of scope:
 
 | XFCE plugin | Covered by |
 | --- | --- |
-| Applications menu / Whisker menu | [`gnome-menu`](../../extension-src/plugins/gnome-menu/index.md) |
-| Places | [`favorites`](../../extension-src/plugins/favorites/index.md) |
+| Applications menu / Whisker menu | [`gnome-menu`](../../extension-src/plugins/gnome-menu/README.md) |
+| Places | [`favorites`](../../extension-src/plugins/favorites/README.md) |
 | Keyboard layouts | [`keyboard-layout`](../../extension-src/plugins/keyboard-layout/index.md) |
-| Notification area / systray | [`app-notifications`](../../extension-src/plugins/app-notifications/index.md) |
-| CPU graph / system-load (CPU) | [`cpu-load-monitor`](../../extension-src/plugins/cpu-load-monitor/index.md) |
-| Clock / Orage / DateTime | [`clock`](../../extension-src/plugins/clock/index.md) |
-| PulseAudio/volume, battery/power, brightness, netload (status) | [`ubuntu-system-status`](../../extension-src/plugins/ubuntu-system-status/index.md) |
-| Show desktop / overview | partly [`gnome-action`](../../extension-src/plugins/gnome-action/index.md) |
+| Notification area / systray | [`app-notifications`](../../extension-src/plugins/app-notifications/README.md) |
+| CPU graph / system-load (CPU) | [`cpu-load-monitor`](../../extension-src/plugins/cpu-load-monitor/README.md) |
+| Clock / Orage / DateTime | [`clock`](../../extension-src/plugins/clock/README.md) |
+| PulseAudio/volume, battery/power, brightness, netload (status) | [`ubuntu-system-status`](../../extension-src/plugins/ubuntu-system-status/README.md) |
+| Show desktop / overview | partly [`gnome-action`](../../extension-src/plugins/gnome-action/README.md) |
 | Screenshooter | planned `printscreen` |
 | Launcher | planned `launch` |
 
@@ -45,7 +45,7 @@ GSettings/Gio call), **medium** = a day-ish (parsing, a menu, or a poller),
 | --- | --- | --- | --- | --- |
 | **Workspace switcher / pager** | Shows workspaces as clickable cells; click to switch, indicates active/occupied | `global.workspace_manager` (Meta), `switch_to` API; no D-Bus needed | low–medium | **Add.** High value, all in-process Shell API |
 | **Window buttons / tasklist** | Buttons for open windows on the current workspace; click to focus/minimise | `global.get_window_actors()` / `Meta.Window`, `Shell.WindowTracker` for app+icon | medium–high | Add later. Layout-heavy on a floating panel; valuable but fiddly |
-| **Window menu** | Dropdown listing all open windows to jump to one | same Meta window enumeration + `PopupMenu` | low–medium | **Built**, scoped to the focused application: [`app-windows`](../../extension-src/plugins/app-windows/index.md). A full all-applications list is still open |
+| **Window menu** | Dropdown listing all open windows to jump to one | same Meta window enumeration + `PopupMenu` | low–medium | **Built**, scoped to the focused application: [`app-windows`](../../extension-src/plugins/app-windows/README.md). A full all-applications list is still open |
 | **Generic monitor (genmon)** | Runs a user command on an interval and shows its stdout (label/icon), optional click action | `Gio.Subprocess` out-of-process, GLib interval; template like `tooltipTemplate.ts` | medium | **Add.** Extremely versatile; unlocks many custom monitors with one widget |
 | **Sensors / temperature** | Temperature/fan/voltage readouts beyond CPU | `/sys/class/hwmon/*`, or `lm-sensors` via `Gio.Subprocess` | medium | Add. Reuses cpu-load band/tooltip patterns |
 | **Netload (throughput graph)** | Live up/down network rate, per-interface | `/proc/net/dev` polled, or `/sys/class/net/*/statistics` | medium | Add. Complements cpu-load-monitor as a second graph |

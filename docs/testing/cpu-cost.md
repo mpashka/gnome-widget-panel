@@ -130,6 +130,6 @@ levels matching the pulse going on and off.
 - [`ui-testing.md`](ui-testing.md) — the harness the stand is built on.
 - [`../process/code-quality.md`](../process/code-quality.md) — where these rules
   sit among the others.
-- [`../../extension-src/plugins/ai-agent-status/index.md`](../../extension-src/plugins/ai-agent-status/index.md),
-  [`../../extension-src/plugins/break-timer/index.md`](../../extension-src/plugins/break-timer/index.md)
+- [`../../extension-src/plugins/ai-agent-status/README.md`](../../extension-src/plugins/ai-agent-status/README.md),
+  [`../../extension-src/plugins/break-timer/README.md`](../../extension-src/plugins/break-timer/README.md)
   — the two widgets the numbers above changed.

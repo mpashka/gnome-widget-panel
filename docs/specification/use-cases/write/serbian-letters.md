@@ -41,7 +41,7 @@ tab, a search, a copy and a paste per letter).
   [settings](../configure/tune-widget.md).
 - **Nothing arrives.** The application is an X11 one: those receive key events
   only for letters the current keymap can type — see the
-  [widget page](../../../../extension-src/plugins/screen-keyboard/index.md).
+  [widget page](../../../../extension-src/plugins/screen-keyboard/README.md).
 
 ## Result
 

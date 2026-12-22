@@ -47,7 +47,7 @@ The name is compared with the `monitor-set` key, the set seen last. Only a
 a preset chosen by hand lasts until the set changes, through unlock and relogin
 too. Preferences read `monitor-set` as well, so both processes agree on the name.
 A set without a preset changes nothing, unless the
-[`unknown-monitors`](../../extension-src/plugins/unknown-monitors/index.md)
+[`unknown-monitors`](../../extension-src/plugins/unknown-monitors/README.md)
 widget is set to switch to **No preset**.
 
 Names need `Meta.MonitorManager.get_logical_monitors()` (present in Shell 50);

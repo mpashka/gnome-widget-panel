@@ -11,10 +11,10 @@ contracts in
 ## Why it exists
 
 Collection used to be a **side effect of a widget existing**.
-[`ai-agent-usage`](../../extension-src/plugins/ai-agent-usage/index.md) opened a
+[`ai-agent-usage`](../../extension-src/plugins/ai-agent-usage/README.md) opened a
 `Soup.Server`, installed Claude's hooks and spawned the Codex/Gemini helpers in
 its constructor;
-[`ai-agent-status`](../../extension-src/plugins/ai-agent-status/index.md) opened
+[`ai-agent-status`](../../extension-src/plugins/ai-agent-status/README.md) opened
 a *second* server on a second port for the same events. Three things followed,
 all of them wrong:
 
@@ -122,7 +122,7 @@ a specific setting and two copies would drift.
 - [`architecture.md`](architecture.md) — the host/plugin design this sits beside.
 - [`object-model.md`](object-model.md) — who owns which actor, timer and signal.
 - The widgets that view it:
-  [`ai-agent-usage`](../../extension-src/plugins/ai-agent-usage/index.md),
-  [`ai-agent-status`](../../extension-src/plugins/ai-agent-status/index.md).
+  [`ai-agent-usage`](../../extension-src/plugins/ai-agent-usage/README.md),
+  [`ai-agent-status`](../../extension-src/plugins/ai-agent-status/README.md).
 
 Back to the [implementation index](index.md).

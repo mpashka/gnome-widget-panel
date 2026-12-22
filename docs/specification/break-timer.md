@@ -2,8 +2,8 @@
 
 `@tag:widget-break-timer`
 
-Back to the [user guide](index.md) · [all widgets](widgets.md). Developer notes:
-[`../../extension-src/plugins/break-timer/index.md`](../../extension-src/plugins/break-timer/index.md).
+Back to the [user guide](user-guide.md) · [all widgets](widgets.md). Developer notes:
+[`../../extension-src/plugins/break-timer/README.md`](../../extension-src/plugins/break-timer/README.md).
 
 The **Break timer** widget (`break-timer`) is a Workrave-style rest reminder: it
 measures how long you have actually been working — not how long the computer has
@@ -426,4 +426,4 @@ oversight: do not "fix" it.
 
 ---
 
-Back to the [user guide](index.md) · [widgets catalog](widgets.md).
+Back to the [user guide](user-guide.md) · [widgets catalog](widgets.md).

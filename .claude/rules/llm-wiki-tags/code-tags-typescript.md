@@ -25,6 +25,7 @@ export function colorButton(...) { … }
 ```
 
 - A directory is tagged in the leading comment of its main module
-  (`index.ts`) or in its `index.md`.
+  (`index.ts`) or in its `README.md`; its `index.md` is the bare table of
+  contents and carries no tag.
 - The generated tree `extension/` is a build artifact — tag the source in
   `extension-src/`, never the generated JavaScript.

@@ -9,9 +9,10 @@ so one search surfaces every related location. The rules are the
 ## How to use
 
 - Documentation file/directory: add a `@tag:<slug>` line near the top of the
-  `.md` file (for a directory, in its `index.md`).
+  `.md` file (for a directory, in its `README.md` — `index.md` carries the bare
+  table of contents and no tag).
 - Code file/directory: add a `// @tag:<slug>` comment near the top of the file
-  (for a directory, in its main module's leading comment or its `index.md`).
+  (for a directory, in its main module's leading comment or its `README.md`).
 - Register the tag below with a one-line description, then place it on the
   relevant code and doc locations.
 
@@ -38,9 +39,9 @@ code, user guide, internals and tests.
 
 | Tag | Description |
 | --- | --- |
-| `process` | Contributor/agent process rules: how to file a bug, the staged bug-fixing workflow (with subagents) and the code-quality rules that keep change cost flat (`docs/process/bug-report-howto.md`, `docs/process/bug-fixing-workflow.md`, `docs/process/code-quality.md`, `.github/ISSUE_TEMPLATE/`, `AGENTS.md` Process section). |
+| `process` | Contributor/agent process rules: how to file a bug, the staged bug-fixing workflow (with subagents) and the code-quality rules that keep change cost flat (`docs/process/bug-report-howto.md`, `docs/process/bug-fixing-workflow.md`, `docs/process/code-quality.md`, `docs/process/repository-layout.md`, `docs/process/task-requests.md`, `.github/ISSUE_TEMPLATE/`, `AGENTS.md` Process section). |
 | `ux` | The interaction bar this panel is designed against. The **general** rules are the ux-principles convention, kept outside this repository (`core`, `desktop`, `process`, `positions`); `docs/process/ux.md` holds what is true of this panel only — the worked examples with their step counts (the applications menu, what earns a row in the handle menu), the cases that produced a general rule, and any documented departure. |
-| `use-case` | The user-goal tree: one page per thing people do with the panel, the gestures it costs, and the two reuse mechanisms behind it — context inherited from each directory's `index.md`, plus the shared `P`/`S`/`R` library (`docs/specification/use-cases/`, `docs/specification/use-cases/steps.md`). Every case page also carries the `widget-<id>` tag of the widget it exercises. |
+| `use-case` | The user-goal tree: one page per thing people do with the panel, the gestures it costs, and the two reuse mechanisms behind it — context inherited from each directory's `README.md`, plus the shared `P`/`S`/`R` library (`docs/specification/use-cases/`, `docs/specification/use-cases/steps.md`). Every case page also carries the `widget-<id>` tag of the widget it exercises. |
 | `mechanism` | Plugin host mechanism: registry, config store, ordering, lifecycle, preferences plumbing and the About/GitHub-issue helper (`extension.ts`, `pluginManager.ts`, `configStore.ts`, `contracts.ts`, `plugins/registry.ts`, `prefs.ts`, `systemInfo.ts`, `docs/implementation/architecture.md`, `docs/implementation/preferences.md`). |
 | `ui` | Panel and preferences UI: floating panel actor, control button, indicator drawer, rendering, the widget-management settings window, the searchable icon picker, the shared templated-tooltip renderer and the shared duration formatter (`extension.ts`, `controlButton.ts`, `indicatorsDrawer.ts`, `prefs.ts`, `tooltipTemplate.ts`, `duration.ts`, `plugins/iconPicker.ts`, `docs/implementation/object-model.md`, `docs/implementation/preferences.md`). |
 | `versioning` | Version fields, the `alpha` release-channel badge, where the version is shown, issue-based release notes (milestones → GitHub Release), the CHANGELOG / GNOME support matrix, and the CI / Release automation (`extension-src/version.ts`, `systemInfo.ts` version + release-notes helpers, `controlButton.ts` menu, `prefs.ts` About group, `metadata.json`, `.github/workflows/`, `.github/scripts/` incl. `release-notes.mjs`, `docs/process/releases.json`, `CHANGELOG.md`, `tests/version.test.mjs`, `docs/process/release.md`). |
@@ -77,5 +78,6 @@ code, user guide, internals and tests.
 | `prefs-color` | Colour handling in the preferences UI: colour rows and the GObject initializer sanitiser they depend on (`extension-src/prefsColor.ts`, `extension-src/props.ts`, `tests/props.test.mjs`). |
 | `reference` | Background reference material that informs decisions but describes nothing shipped (`docs/roadmap/widget-ideas.md`). |
 
-Per-widget tags live on that widget's `index.ts` (code) and `index.md` (docs)
-under `extension-src/plugins/<id>/`.
+Per-widget tags live on that widget's `index.ts` (code) and `README.md` (docs)
+under `extension-src/plugins/<id>/`; the directory's `index.md` is the bare
+table of contents next to them.

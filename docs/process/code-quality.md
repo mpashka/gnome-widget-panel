@@ -52,11 +52,10 @@ re-reading it. Match the surrounding code; do not introduce a competing style.
 ## 3. Every subwidget is well documented
 
 A widget nobody can understand from its docs is a widget nobody can safely
-change. Each plugin under `extension-src/plugins/<id>/` **must** have an
-`index.md` that covers:
+change. Each plugin under `extension-src/plugins/<id>/` **must** have a
+`README.md` that covers:
 
 - **Purpose** — what the widget shows and why, in one or two sentences.
-- **Source files** — one line each (`index.ts`, `prefs.ts`, helpers).
 - **Options** — every `options` key: name, type, default, effect. Keep this in
   sync with `prefs.ts` and the parser; an undocumented option is a bug.
 - **Data model / rendering** — how inputs become what the user sees (the
@@ -65,9 +64,14 @@ change. Each plugin under `extension-src/plugins/<id>/` **must** have an
   external processes, security (secrets, localhost servers).
 - **Related docs** — links back to the plugins index and architecture.
 
-When you change a widget's behaviour or options, update its `index.md` in the
-same change (AGENTS.md documentation rule). Cross-file concepts also get a
-`@tag:<slug>` registered in [`tags.md`](../tags.md).
+Beside it, `index.md` is the bare table of contents of the directory: one single
+line per source file (`index.ts`, `prefs.ts`, helpers) and per the `README.md`
+itself, and nothing else (AGENTS.md, "Documentation and tags").
+
+When you change a widget's behaviour or options, update its `README.md` in the
+same change, and `index.md` when a file is added or removed (AGENTS.md
+documentation rule). Cross-file concepts also get a `@tag:<slug>` registered in
+[`tags.md`](../tags.md).
 
 ## 4. Typing at the boundaries
 

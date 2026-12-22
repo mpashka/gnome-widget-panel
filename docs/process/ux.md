@@ -90,7 +90,7 @@ recording runs (#33).
 ## The case behind "a warning is shown only while it stands"
 
 The developer widget
-[`version-status`](../../extension-src/plugins/version-status/index.md) says one
+[`version-status`](../../extension-src/plugins/version-status/README.md) says one
 thing: the build on disk is newer than the one this Shell is running, so testing
 what you see is pointless until you log out and back in. Once the two agree it
 has nothing to say, so it takes no panel space at all — the general rule in

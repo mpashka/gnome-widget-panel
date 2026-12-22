@@ -2,8 +2,8 @@
 
 `@tag:widget-ai-agent-usage`
 
-Back to the [user guide](index.md) · [all widgets](widgets.md). Developer notes
-and data model: [`../../extension-src/plugins/ai-agent-usage/index.md`](../../extension-src/plugins/ai-agent-usage/index.md).
+Back to the [user guide](user-guide.md) · [all widgets](widgets.md). Developer notes
+and data model: [`../../extension-src/plugins/ai-agent-usage/README.md`](../../extension-src/plugins/ai-agent-usage/README.md).
 
 The **AI agent usage** widget (`ai-agent-usage`) shows a compact live graph of
 how much your AI coding agents — Claude Code, Codex and Gemini CLI — are

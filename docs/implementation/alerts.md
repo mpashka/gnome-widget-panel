@@ -67,7 +67,7 @@ appending needs no index arithmetic anywhere else.
 
 While nothing is wrong it is present but invisible (`selfHidden`, see
 [`../../extension-src/contracts.ts`](../../extension-src/contracts.ts)), the same
-mechanism the [`version-status`](../../extension-src/plugins/version-status/index.md)
+mechanism the [`version-status`](../../extension-src/plugins/version-status/README.md)
 widget uses — a warning is on screen only while it stands. It follows the panel's
 collapse like every other child: collapsing is the user saying "out of my way",
 and a mark that ignored it would be the panel arguing with a deliberate gesture.
@@ -76,7 +76,7 @@ and a mark that ignored it would be the panel arguing with a deliberate gesture.
 
 | Id | Producer | When |
 | --- | --- | --- |
-| `claude-status-line` | [`plugins/ai-agent-usage/slotAlert.ts`](../../extension-src/plugins/ai-agent-usage/slotAlert.ts), published from `aiCollector._reportSlot()` | the Claude status-line slot is `taken`, `orphan` or `unreadable` — see [the slot states](../../extension-src/plugins/ai-agent-usage/index.md) |
+| `claude-status-line` | [`plugins/ai-agent-usage/slotAlert.ts`](../../extension-src/plugins/ai-agent-usage/slotAlert.ts), published from `aiCollector._reportSlot()` | the Claude status-line slot is `taken`, `orphan` or `unreadable` — see [the slot states](../../extension-src/plugins/ai-agent-usage/README.md) |
 
 Claude not being installed is **not** a producer: a machine without Claude Code
 is a normal machine, not a fault. Collection switched off clears the alert too —

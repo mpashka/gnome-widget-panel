@@ -1,47 +1,9 @@
 # favorites widget
 
-`@tag:widget-favorites`
+A panel button that opens a "Places" popup menu over Home, the existing XDG
+user directories and the GTK bookmarks, opening each entry in the default file
+manager. Back to the [plugins index](../index.md).
 
-Back to [plugins index](../index.md).
-
-## Purpose
-
-A clickable panel button that opens a "Places" popup menu. The menu lists Home,
-the existing XDG user directories and any GTK bookmarks; activating an entry
-opens that location in the default file manager via
-`Gio.AppInfo.launch_default_for_uri`.
-
-## Behaviour
-
-- Entries: `Home`, then existing XDG user dirs
-  (`GLib.get_user_special_dir(...)` for Documents, Downloads, Music, Pictures,
-  Videos, Desktop, Public share, Templates), then GTK bookmarks parsed from
-  `$XDG_CONFIG_HOME/gtk-3.0/bookmarks` (each line a `file://` URI with an
-  optional trailing label), separated from the XDG entries.
-- The `PopupMenu` actor is added to `Main.uiGroup` and registered with
-  `Main.panel.menuManager`, mirroring `controlButton.ts`. It is destroyed in
-  `destroy()`.
-
-## Options
-
-- `icon` — symbolic icon name shown on the button. Defaults to `folder-symbolic`.
-  Edited in `prefs.ts` via the shared searchable icon picker
-  ([`../iconPicker.ts`](../iconPicker.ts)), which shows the actual icon and lets
-  you search the theme or type a name.
-- `text` — optional text label shown next to (or instead of) the icon. Defaults
-  to `Places`. Clearing both icon and text is not recommended; the button then
-  falls back to its default icon.
-
-## Source files
-
-- `index.ts` — plugin entrypoint; builds the `St.Button`, its `PopupMenu` and
-  the place entries; opens each location on activation.
-- `prefs.ts` — per-widget settings UI: an icon-picker row for `icon` (see
-  [`../iconPicker.ts`](../iconPicker.ts)) and an `Adw.EntryRow` for `text`.
-- Shared button content is built by
-  [`../panelButtonContent.ts`](../panelButtonContent.ts).
-
-## Related docs
-
-- [Object model](../../../docs/implementation/object-model.md)
-- [Architecture](../../../docs/implementation/architecture.md)
+- [`README.md`](README.md) — widget behaviour: the menu entries and their sources, the popup menu's lifecycle, the `icon` and `text` options and the source files.
+- [`index.ts`](index.ts) — plugin entrypoint; builds the `St.Button`, its `PopupMenu` and the place entries; opens each location on activation.
+- [`prefs.ts`](prefs.ts) — per-widget settings UI: an icon-picker row for `icon` and an `Adw.EntryRow` for `text`.

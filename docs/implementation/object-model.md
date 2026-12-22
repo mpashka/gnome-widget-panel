@@ -217,7 +217,7 @@ that currently has nothing to show sets `selfHidden` on its own actor (see
 the host's `updateWidgetVisibility()`, which re-resolves both reasons and
 relocates. Visibility has one owner — the panel — because otherwise expanding a
 collapsed panel put a self-hidden widget back on screen. The
-[`version-status`](../../extension-src/plugins/version-status/index.md) widget is
+[`version-status`](../../extension-src/plugins/version-status/README.md) widget is
 the case that needs it: it is a warning, and a warning is shown only while it
 stands (ux-principles `core.md`: a warning is shown only while it stands).
 

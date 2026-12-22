@@ -323,8 +323,8 @@ ready-built coloured markup fragments for its tokens via the shared
 `renderTemplate` (no `gi://` import, so it runs in both processes). Literal text
 between tokens is Pango-escaped, `\n` is a line break, and unknown tokens render
 empty. Tokens per widget are listed in each widget's `index.md`
-([cpu-load-monitor](../../extension-src/plugins/cpu-load-monitor/index.md),
-[ai-agent-usage](../../extension-src/plugins/ai-agent-usage/index.md)); the template
+([cpu-load-monitor](../../extension-src/plugins/cpu-load-monitor/README.md),
+[ai-agent-usage](../../extension-src/plugins/ai-agent-usage/README.md)); the template
 persists to the widget's `options.template`. Other tooltip toggles still apply at
 render time (cpu "Show tooltip"; ai "Show recent requests" / "Request preview
 length" drive the `{requests}` token).

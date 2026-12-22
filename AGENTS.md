@@ -48,7 +48,7 @@ where the work is used, and the next manual check starts from what is installed.
 Once code, docs and tests are in place and the affected suite is green, install,
 and say the build needs a **logout/login** to load (a plain install never
 reloads on Wayland: Shell caches the module). The dev-only
-[`version-status`](extension-src/plugins/version-status/index.md) widget shows
+[`version-status`](extension-src/plugins/version-status/README.md) widget shows
 while a relogin is pending; the handle's context-menu header shows the running
 version and commit. Do not install a tree you know to be broken — fix it or say
 why it stays uninstalled.
@@ -69,7 +69,7 @@ collection, and the AI widgets are views of it. Design:
 [`architecture.md`](docs/implementation/architecture.md),
 [`ai-collector.md`](docs/implementation/ai-collector.md),
 [`object-model.md`](docs/implementation/object-model.md); per-widget notes in
-`extension-src/plugins/<id>/index.md`.
+`extension-src/plugins/<id>/README.md`.
 
 ## Documentation and tags — what differs here
 
@@ -81,11 +81,18 @@ The llm-wiki-tags convention applies; this repository's specifics:
 - A doc carries its tag as a **`@tag:<slug>` line under the heading**, not front
   matter. Registry: [`docs/tags.md`](docs/tags.md). Code tags:
   `.claude/rules/llm-wiki-tags/code-tags-*.md`.
+- 🚨 **`index.md` is a bare table of contents**: a heading, two or three lines
+  describing the directory (one of them linking to the parent) and **one single
+  line per file and subdirectory** — no `##` sections, no tables, no code
+  blocks, no `@tag:` line, no wrapped list items. The directory's own text is
+  the `README.md` next to it, which carries the heading, the tag and the prose;
+  `index.md` links to it like any other file. Long entries belong on that page,
+  not in the contents.
 - The root keeps only `AGENTS.md`, `CLAUDE.md`, `README.md`, `LICENSE`,
   `index.md`, `CHANGELOG.md`, `gwp` and what tooling requires there.
 - When a widget's behaviour, icon or options change, update the
   [widgets catalog](docs/specification/widgets.md) and its own page; when code
-  moves, the nearest `index.md` and
+  moves, the nearest `index.md`, the `README.md` beside it and
   [`object-model.md`](docs/implementation/object-model.md). When a page moves,
   grep `.github/scripts/` and `.github/workflows/` too — they read doc paths.
 - Orchestration state of `/orchestrator-task` goes to `docs/requests/<task>/`

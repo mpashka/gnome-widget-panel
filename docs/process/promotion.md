@@ -24,7 +24,7 @@ Where users meet the project, and how to keep those places current. Back to the
   owner/repo out of this same field when `GITHUB_REPOSITORY` is unset; the
   `/wiki` suffix leaves that parse intact.
 - **The user guide in this repository** —
-  [`../specification/`](../specification/index.md) — the authoritative
+  [`../specification/user-guide.md`](../specification/user-guide.md) — the authoritative
   description. Wiki pages summarise it and link to it; they must not contradict
   it.
 

@@ -4,7 +4,7 @@ Compact floating panel for Ubuntu/GNOME, inspired by XFCE panel widgets.
 Independent widget repositories provide a manifest and GJS renderer. The first
 integration target is `ai-agent-usage-widget`.
 
-> 📖 **New here? Read the [User Guide](docs/specification/index.md)** — what each widget
+> 📖 **New here? Read the [User Guide](docs/specification/user-guide.md)** — what each widget
 > does, its icon and settings, plus a walkthrough of the AI agent usage graph.
 > The sections below are for building, installing and developing the extension.
 

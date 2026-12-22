@@ -199,7 +199,7 @@ Specification: [`../specification/break-timer.md`](../specification/break-timer.
   text. Search over every name an application carries (translated and
   untranslated) and per-row right-click actions (`.desktop` actions, favorites
   toggle, edit the entry) are built; see
-  [the widget page](../../extension-src/plugins/gnome-menu/index.md).
+  [the widget page](../../extension-src/plugins/gnome-menu/README.md).
 - [x] `favorites` widget — Places menu (Home, XDG dirs, GTK bookmarks);
   configurable icon / text.
 - [x] `activities` widget — toggles the Activities overview; configurable

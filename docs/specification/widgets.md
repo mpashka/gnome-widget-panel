@@ -2,7 +2,7 @@
 
 `@tag:widget-ai-agent-usage` `@tag:ai-collector`
 
-Back to the [user guide](index.md). This page says what each widget **is**; for
+Back to the [user guide](user-guide.md). This page says what each widget **is**; for
 what people **do** with it — one page per goal, with the gestures it costs — see
 the [use cases](use-cases/index.md).
 
@@ -250,7 +250,7 @@ quiet hour shows.
   `Escape`: the keyboard never takes the keyboard focus from your text.
 - **Settings:** icon, label, and the script it shows when first opened
   (Cyrillic by default).
-- **Full behaviour:** [`screen-keyboard`](../../extension-src/plugins/screen-keyboard/index.md).
+- **Full behaviour:** [`screen-keyboard`](../../extension-src/plugins/screen-keyboard/README.md).
 
 ---
 
@@ -350,9 +350,9 @@ configuration.
   immediately, and it re-checks by itself every 30 seconds whether or not it is
   on screen.
 - **Settings:** none — the icon and label *are* the state.
-- **Full behaviour:** [`version-status`](../../extension-src/plugins/version-status/index.md).
+- **Full behaviour:** [`version-status`](../../extension-src/plugins/version-status/README.md).
 
 ---
 
-Back to the [user guide](index.md) · developer notes live under
+Back to the [user guide](user-guide.md) · developer notes live under
 [`../index.md`](../index.md).
