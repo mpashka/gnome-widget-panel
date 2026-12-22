@@ -355,28 +355,12 @@ const IndicatorClone = GObject.registerClass(
             //container.add_child(this._childs[j]);
             //}
 
-            // Clutter.Actor (AppIndicator)
-            if (child.content) {
-                this._childs[j] = new St.Icon({
-                    style_class: 'system-status-icon',
-                });
-                container.add_child(this._childs[j]);
-                this._indChilds[j].bind_property(
-                    'content',
-                    this._childs[j],
-                    'gicon',
-                    GObject.BindingFlags.SYNC_CREATE
-                );
-                this._indChilds[j].bind_property(
-                    'visible',
-                    this._childs[j],
-                    'visible',
-                    GObject.BindingFlags.SYNC_CREATE
-                );
-            }
-
-            // St.Icon (Extension or AppIndicator), with or without its
-            // gicon yet — the binding below delivers a late one.
+            // St.Icon (Extension or AppIndicator) — exactly one copy, with or
+            // without an image yet. A themed icon arrives as `gicon`; an
+            // AppIndicator pixmap (e.g. Telemost) arrives as the actor's
+            // `content` and leaves `gicon` null. Both are bound, so whichever
+            // comes — now or later — fills the copy. Two copies (one per
+            // property) left a sized empty icon next to the real one.
             if (child instanceof St.Icon) {
                 // HACK for not realized St.Labels e.g. System Monitor
                 // to realize them, so a binding can be established.
@@ -401,6 +385,15 @@ const IndicatorClone = GObject.registerClass(
                     'gicon',
                     GObject.BindingFlags.SYNC_CREATE
                 );
+                this._indChilds[j].bind_property_full(
+                    'content',
+                    this._childs[j],
+                    'gicon',
+                    GObject.BindingFlags.SYNC_CREATE,
+                    // A null content must not wipe a themed gicon.
+                    (binding, value) => (value ? [true, value] : [false, null]),
+                    null
+                );
                 if (container !== this) {
                     this._indChilds[j].bind_property(
                         'visible',
@@ -409,6 +402,24 @@ const IndicatorClone = GObject.registerClass(
                         GObject.BindingFlags.SYNC_CREATE
                     );
                 }
+            } else if (child.content) {
+                // Clutter.Actor with image content, not an St.Icon (AppIndicator)
+                this._childs[j] = new St.Icon({
+                    style_class: 'system-status-icon',
+                });
+                container.add_child(this._childs[j]);
+                this._indChilds[j].bind_property(
+                    'content',
+                    this._childs[j],
+                    'gicon',
+                    GObject.BindingFlags.SYNC_CREATE
+                );
+                this._indChilds[j].bind_property(
+                    'visible',
+                    this._childs[j],
+                    'visible',
+                    GObject.BindingFlags.SYNC_CREATE
+                );
             }
 
             // St.Label (Extension)

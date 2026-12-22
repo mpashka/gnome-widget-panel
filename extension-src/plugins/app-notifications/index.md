@@ -29,7 +29,10 @@ panel.
   indicator whether or not it has a `gicon` yet, and the `gicon` binding fills
   the copy in. Copying only icons that already had one left an empty slot for
   every slow app — and, as apps re-register, eventually for all of them
-  (gwp-627). Pinned by [`t-33-late-tray-icon.sh`](../../../tests/ui/index.md).
+  (gwp-627). A pixmap icon (Telemost) arrives as the actor's Clutter `content`
+  and leaves `gicon` null, so the single copy binds both properties; copying
+  such an icon once per property left an empty 24px icon under the real one.
+  Pinned by [`t-33-late-tray-icon.sh`](../../../tests/ui/index.md).
 
 ## Related docs
 
