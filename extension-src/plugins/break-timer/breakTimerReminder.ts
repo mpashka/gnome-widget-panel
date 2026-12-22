@@ -24,6 +24,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {clearOnDestroy} from '../../actorRelease.js';
 import {formatClock, formatDuration, stepDuration} from '../../duration.js';
 import {
     DAY_END_POSTPONE_MINUTES,
@@ -217,6 +218,10 @@ export class BreakReminderUi {
         // window owns the monitor. (Shell 50 accepts only trackFullscreen and
         // affectsStruts here — an unknown key throws.)
         Main.layoutManager.addChrome(this._message, {trackFullscreen: true});
+        clearOnDestroy(this._message, () => {
+            this._message = null;
+            this._messageVisible = false;
+        });
     }
 
     _showMessage(reminder, timer) {
@@ -505,6 +510,10 @@ export class BreakReminderUi {
         this._screen.add_child(this._screenBox);
         this._screen.connect('key-press-event', (actor, event) => this._onKeyPress(event));
         Main.layoutManager.modalDialogGroup.add_child(this._screen);
+        clearOnDestroy(this._screen, () => {
+            this._screen = null;
+            this._screenVisible = false;
+        });
     }
 
     _showScreen(reminder, timer) {
@@ -670,6 +679,9 @@ export class BreakReminderUi {
         Main.uiGroup.add_child(menu.actor);
         menu.actor.hide();
         this._postponeMenu = menu;
+        clearOnDestroy(menu.actor, () => {
+            this._postponeMenu = null;
+        });
 
         for (const minutes of DAY_END_POSTPONE_MINUTES) {
             const item = new PopupMenu.PopupMenuItem(formatClock(minutes * 60));

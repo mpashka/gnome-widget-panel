@@ -403,10 +403,17 @@ and from `destroy()`, guarded by `_destroyed` to run once. Without it the
 one-second tick outlived the actor and every logout wrote four "has been
 already disposed" warnings to the journal (gwp-344, round 4);
 [`tests/ui/t-35-break-timer-disposed-from-c.sh`](../../../tests/ui/t-35-break-timer-disposed-from-c.sh)
-disposes the actor from C and fails on any such line. The tooltip lives under
-`Main.uiGroup`, so it can be disposed first and drops its own reference from its
-`destroy` signal. The tick source is removed first inside `_release()`: anything
-throwing later must not leave it armed.
+disposes the actor from C and fails on any such line. The tick source is removed
+first inside `_release()`: anything throwing later must not leave it armed.
+
+The same teardown holds for every actor of this widget that is parented
+somewhere else and can therefore be disposed *before* the widget — the tooltip
+and the context menu under `Main.uiGroup`, the reminder's message in the layout
+manager's chrome, its break screen in `modalDialogGroup`, its postpone menu in
+`Main.uiGroup`. Each drops the reference to itself from its own `destroy`
+signal (`clearOnDestroy`, [`../../actorRelease.ts`](../../actorRelease.ts)), so
+`_release()` and `BreakReminderUi.destroy()` never call anything on a wrapper
+whose object is gone.
 
 ## Rendering
 

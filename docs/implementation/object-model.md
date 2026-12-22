@@ -101,9 +101,12 @@ reached is the actor's `destroy` **signal**. A widget holding a repeating
 [`tests/ui/t-35-break-timer-disposed-from-c.sh`](../../tests/ui/t-35-break-timer-disposed-from-c.sh).
 Without it the tick runs on a disposed actor and the journal fills with "has
 been already disposed" (gwp-344, seen at a real logout). An actor parented
-somewhere else — a tooltip under `Main.uiGroup` — can go first, so the
-reference to it is dropped from its own `destroy` signal too. Widgets that
-still rely on `destroy()` alone are listed in
+somewhere else — a tooltip or a `PopupMenu` under `Main.uiGroup`, a message in
+the layout manager's chrome, a break screen in `modalDialogGroup` — can be
+disposed *before* its owner, so the owner drops its reference from that actor's
+own `destroy` signal: `clearOnDestroy()` in
+[`../../extension-src/actorRelease.ts`](../../extension-src/actorRelease.ts).
+Widgets that still rely on `destroy()` alone are listed in
 [`../roadmap/backlog.md`](../roadmap/backlog.md).
 
 ### `MainPanelController`

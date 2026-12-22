@@ -58,6 +58,15 @@ these still do not, each with a timer whose callback touches the actor:
 Only `break-timer` was seen failing in a real journal; the rest are the same
 shape found while fixing it.
 
+## Flaky tests
+
+- [ ] `tests/ui/t-28-screen-keyboard.sh` — about half the runs come back with
+  stray letters of the other script ("љбб" for "абв", "đđ" for "ab") and a
+  different assertion fails each time: the keymap the virtual input device
+  types through is not settled when typing starts. A flaky test is worth less
+  than no test, because its red stops meaning anything — it needs a wait on the
+  keymap, not a retry.
+
 ## Versioning
 
 Canonical docs: [`docs/process/release.md`](../process/release.md). Summary:

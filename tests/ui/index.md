@@ -154,7 +154,13 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
   entry (started with `text-entry-client.js`) without taking its focus: Cyrillic
   letters, a one-shot capital, the script switch to Latin on the same keys,
   Backspace and Enter; the keyboard drags by its gaps and reopens with the same
-  script and place (`@tag:widget-screen-keyboard`).
+  script and place (`@tag:widget-screen-keyboard`). 🚨 **Flaky**: the typed text
+  comes back with stray letters of the other script ("љбб" for "абв", "đđ" for
+  "ab") in roughly half the runs, and a different assertion fails each time, so
+  the keymap the virtual device types through is not settled when the test
+  starts typing. Independent of the panel's own code. Fix it in
+  [`../../docs/roadmap/backlog.md`](../../docs/roadmap/backlog.md) before
+  treating its red as a regression.
 
 ## Directories
 

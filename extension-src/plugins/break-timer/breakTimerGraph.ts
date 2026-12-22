@@ -18,6 +18,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {clearOnDestroy} from '../../actorRelease.js';
 import {hexToRgb, nowSeconds, toNumber} from '../../colorUtils.js';
 import {formatClock, formatDuration} from '../../duration.js';
 import {
@@ -187,8 +188,9 @@ export const BreakTimerGraph = GObject.registerClass(
             Main.uiGroup.add_child(this._tooltip);
             // The tooltip hangs off uiGroup, not off this widget, so a session
             // exit can dispose it first; then _release() would reach for an
-            // object that is already gone.
-            this._tooltip.connect('destroy', () => {
+            // object that is already gone. The same holds for the menu and for
+            // the reminder's own chrome.
+            clearOnDestroy(this._tooltip, () => {
                 this._tooltip = null;
             });
             this._repaintId = this.connect('repaint', () => this._draw());
@@ -201,8 +203,9 @@ export const BreakTimerGraph = GObject.registerClass(
                 GLib.PRIORITY_DEFAULT,
                 TICK_INTERVAL_SECONDS,
                 () => {
-                    // Released already: the source is removed in _release(), so
-                    // this only catches a release that threw halfway.
+                    // Unreachable by design — _release() removes the source
+                    // before anything else — and kept so that no reordering of
+                    // _release() can let a tick reach a released widget.
                     if (this._destroyed) {
                         this._timeoutId = null;
                         return GLib.SOURCE_REMOVE;
@@ -492,6 +495,9 @@ export const BreakTimerGraph = GObject.registerClass(
             Main.uiGroup.add_child(this._menu.actor);
             Main.panel.menuManager?.addMenu(this._menu);
             this._menu.actor.hide();
+            clearOnDestroy(this._menu.actor, () => {
+                this._menu = null;
+            });
             return this._menu;
         }
 
