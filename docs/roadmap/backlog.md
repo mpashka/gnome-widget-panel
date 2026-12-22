@@ -279,10 +279,8 @@ it stayed. The rules and the full verdict:
 - [ ] **`indicatorsDrawer` marks `_cloned` before the `apps-menu`/`places-menu`
   bail-out**, so those two are recorded as cloned while no clone exists and stay
   skipped for good.
-- [ ] **`app-notifications` creates a GObject at import time** —
+- [x] **`app-notifications` creates a GObject at import time** —
   `const MISSING_ICON = new Gio.ThemedIcon(...)` in `plugins/app-notifications/index.ts`.
   "Extensions MUST NOT create any objects ... during initialization", and Shexli
-  flags it (`EGO-L-001`), so `npm run check:ego` on `dev` now reports one finding
-  where it reported none. Outside the gwp-3 audit's scope — that widget was never
-  in 0.2.4 — but it blocks the next upload: build the icon where it is used, or
-  behind a lazy getter released in `disable()`.
+  flagged it (`EGO-L-001`). Fixed 2026-12-22 before the 0.2.5 upload: the fallback
+  icon is built at the point it is assigned.

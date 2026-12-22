@@ -25,7 +25,6 @@ const shellVersion = parseFloat(Config.PACKAGE_VERSION);
 // Asked of a pixmap list before the scale factor: the largest the panel draws
 // a tray icon is 20px, and a little headroom keeps a downscale sharp.
 const ICON_REQUEST_SIZE = 24;
-const MISSING_ICON = new Gio.ThemedIcon({name: 'image-missing'});
 
 
 function sameIcon(a, b) {
@@ -106,8 +105,12 @@ const SniItemButton = GObject.registerClass(
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
             loadItemIcon(this._state, ICON_REQUEST_SIZE * scale, cancellable)
                 .then(gicon => {
-                    if (!cancellable.is_cancelled())
-                        this._icon.gicon = gicon ?? MISSING_ICON;
+                    if (!cancellable.is_cancelled()) {
+                        // Built here and not hoisted to a module constant: a GObject
+                        // created while the module loads outlives disable(), which EGO
+                        // rejects (Shexli EGO-L-001).
+                        this._icon.gicon = gicon ?? new Gio.ThemedIcon({name: 'image-missing'});
+                    }
                 })
                 .catch(e => {
                     if (!isCancelled(e))

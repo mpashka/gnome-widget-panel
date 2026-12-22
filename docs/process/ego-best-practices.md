@@ -109,6 +109,12 @@ constant (the flag is `GObject.BindingFlags.SYNC_CREATE`, so two bindings never
 did their initial sync), and `disconnectObject()` was being passed a handler id
 where it takes the owner object.
 
+One more arrived after the audit and was fixed before the 0.2.5 upload:
+`app-notifications` built its fallback icon as a module constant
+(`new Gio.ThemedIcon(...)` at import time), which "MUST NOT create any objects
+during initialization" forbids and Shexli reports as `EGO-L-001`. The icon is now
+built where it is assigned.
+
 ## Still open
 
 Ordered by what a reviewer is most likely to raise.
