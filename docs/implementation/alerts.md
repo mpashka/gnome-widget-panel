@@ -1,4 +1,4 @@
-# Alerts: how the panel tells its user about itself
+# The panel alert mark: how the panel tells its user about itself
 
 `@tag:alerts`
 
@@ -51,6 +51,9 @@ red, `.panel-alert-warning` amber), because a mark that is always one colour
 stops telling those two apart.
 
 ## Why the mark is not a widget
+
+Its name is the owner's, 2026-12-22 (`gwp-7#6`): **panel alert mark** in text for
+people, `alerts` / `.panel-alert-*` in the code.
 
 It is built by the panel itself, like the control button, and is **not** in the
 `widgets` key:

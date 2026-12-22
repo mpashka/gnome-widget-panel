@@ -156,7 +156,15 @@ Grouped work items requested for the panel and widgets.
   found and what the panel would write instead; gone the moment the state is.
   Done by the panel's alert mark, which is a mechanism of its own and not
   Claude's: `docs/implementation/alerts.md`.
-- [ ] One deliberate gesture that takes the slot, naming what it replaces.
+- [~] One deliberate gesture that takes the slot, naming what it replaces —
+  **cancelled as written** (owner, 2026-12-22, `gwp-7#5`): the panel must never
+  take a status-line script it cannot recognise, with or without a press. What
+  replaces it: the `status_line.d` **slot** is a mechanism shared with the
+  owner's task dispatcher, installed by whichever product finds it missing, and
+  it needs a contract of its own — an owner, a version and a marker both sides
+  recognise — before the panel may install it. See
+  `extension-src/plugins/ai-agent-usage/README.md`, "When somebody else owns the
+  line".
 
 ### break-timer reminders
 

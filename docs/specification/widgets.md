@@ -7,7 +7,7 @@ what people **do** with it — one page per goal, with the gestures it costs —
 the [use cases](use-cases/index.md).
 
 Two things on the panel are **not** widgets and are not in this catalog: the
-drag handle at one end, and the **alert mark** at the other — a ⚠ triangle that
+drag handle at one end, and the **panel alert mark** at the other — a ⚠ triangle that
 appears only when the extension has something to tell you about itself (amber:
 it did what it safely could and something is missing; red: it cannot do the job
 at all). Hovering it says what and why. It cannot be removed, because a warning

@@ -317,9 +317,27 @@ and `aiCollector._reportSlot()` publishes it as the `claude-status-line` alert,
 so the panel's alert mark appears and says it on hover
 ([`alerts.md`](../../../docs/implementation/alerts.md)). The alert is cleared the
 moment the state stops being wrong, and when collection is switched off. Claude
-not being installed raises nothing: that is a normal machine. A deliberate
-gesture that takes the slot is still on the
-[backlog](../../../docs/roadmap/backlog.md).
+not being installed raises nothing: that is a normal machine.
+
+**The panel will never take a slot it does not understand** — decided by the
+owner 2026-12-22 (`gwp-7#5`), and it settles what used to be on the backlog as
+"one deliberate gesture that takes the slot". The segment directory is not the
+panel's invention and not the panel's property: it is a **slot** — one
+status-line script that runs the scripts it finds in a directory, so adding a
+file plugs a producer in and removing it unplugs one. Its users are several (the
+panel and the owner's task dispatcher at least), they must stay independent of
+each other, and the slot's configuration is the same for all of them: one slot,
+many users. So whichever of them is installed looks for the slot and installs it
+if it is not there, while a status-line script it cannot recognise — a third
+party that put something of its own in the line — is left strictly alone and
+reported to the user.
+
+Two things follow that this repository does not have yet, and they are a task of
+their own rather than a detail of this one: the slot script is a **contract
+shared with another product**, so it needs an owner, a version and a marker each
+side can recognise, and session end is to reach the panel through a slot plugin
+instead of Claude's own event hooks. Until then the panel keeps installing its
+own whole-line hook where the slot's place is free.
 
 The segment prints **only the lamp**, because everything else in the line is
 built from a payload that is not the panel's: the model, the place, the
