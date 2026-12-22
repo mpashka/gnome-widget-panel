@@ -103,14 +103,14 @@ export class MonitorWatcher {
             const previous = this._settings.get_string('monitor-set');
             if (!name || name === previous)
                 return;
-            this._settings.set_string('monitor-set', name);
-
             const store = loadPresetStore(this._settings);
             const bound = presetForMonitors(store, name);
             if (bound)
                 activatePreset(this._settings, bound.id);
             else if (previous && leavesPresetWhenUnknown(this._settings))
                 activatePreset(this._settings, NO_PRESET);
+            // Last: a switch that failed is tried again on the next change.
+            this._settings.set_string('monitor-set', name);
         } catch (error) {
             logError(error, 'widget-panel: switching the preset by monitors failed');
         }

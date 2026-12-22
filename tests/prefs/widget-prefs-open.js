@@ -129,6 +129,10 @@ function checkWidget(descriptor, module, failures) {
 // The panel's own Gio.Settings, from the schema in the built tree — it is not in
 // the system schema source, and this test runs outside the Shell.
 function panelSettings() {
+    // The panel code opens more Gio.Settings of its own on the default backend;
+    // anything but the memory one is the user's live panel.
+    if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory')
+        throw new Error('run through tests/prefs/run.sh: settings must be in memory');
     const source = Gio.SettingsSchemaSource.new_from_directory(
         GLib.canonicalize_filename(`${ROOT}/extension/schemas`, null),
         Gio.SettingsSchemaSource.get_default(),
@@ -137,10 +141,7 @@ function panelSettings() {
     const schema = source.lookup('org.gnome.shell.extensions.floating-mini-panel', true);
     if (!schema)
         throw new Error('the built tree has no compiled panel schema');
-    return new Gio.Settings({
-        settings_schema: schema,
-        backend: Gio.memory_settings_backend_new(),
-    });
+    return new Gio.Settings({settings_schema: schema});
 }
 
 

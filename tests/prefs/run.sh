@@ -14,6 +14,8 @@
 # HOME is redirected to a throwaway directory on purpose. Clicking through the
 # AI widgets' settings presses their "Configure" button, which installs Claude
 # hook scripts into ~/.claude — the test must never touch the real one.
+# HOME does not cover GSettings: dconf writes through the session bus into the
+# real database, so every Gio.Settings object is put on the memory backend.
 set -euo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,6 +45,7 @@ if env \
     XDG_STATE_HOME="$tmp/state" \
     XDG_DATA_HOME="$tmp/data" \
     XDG_CACHE_HOME="$tmp/cache" \
+    GSETTINGS_BACKEND=memory \
     GWP_PREFS_TEST_ROOT="$root" \
     gjs -m "$here/widget-prefs-open.js" 2>&1 | grep -vE "^Gtk-Message:"; then
     exit 0

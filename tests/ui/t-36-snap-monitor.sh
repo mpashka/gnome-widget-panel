@@ -20,6 +20,10 @@ ui_set aligned 5
 ui_wait_js "panel._sets.get_string('snap-monitor') !== ''" || fail "the first snap did not record its monitor"
 assert_true "panel.x === $FIRST_X" "snaps on the monitor the panel is on"
 
+ui_set snap-monitor "''"
+ui_eval "panel._relocate(false); true" >/dev/null
+assert_eq "$(ui_get snap-monitor)" "''" "a forced move does not record a monitor"
+
 ui_set snap-monitor "MetaVendor $SECOND"
 ui_wait_js "panel.x === $SECOND_X" || fail "the panel did not go to its monitor"
 _ui_log "ok - the panel snaps on the recorded monitor"

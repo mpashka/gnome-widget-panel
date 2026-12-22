@@ -61,7 +61,8 @@ A preset chosen by hand stays until the monitors change. Monitors without a
 preset leave the current one on.
 
 A **Floating** panel is not moved by a switch: choose a **Position** in each
-preset for the panel to go to its place.
+preset for the panel to go to its place. With two external monitors of the same
+model it may choose either.
 
 **Cost.** Three clicks once per place, then none.
 

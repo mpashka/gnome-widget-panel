@@ -57,9 +57,10 @@ a Shell that does not expose it never switches.
 
 `aligned` alone is ambiguous once a second monitor appears and moves the
 coordinates. `snap-monitor` is the model of the monitor the panel snaps on. A
-drag writes it, and the first snap fills it when empty; a forced move does not:
+drag writes it, and a change of `aligned` fills it when empty; a forced move does not:
 undocking moves the panel *before* the preset is left, and would otherwise store
-the wrong monitor in it.
+the wrong monitor in it. Two monitors of one model are not told apart: the panel
+stays on the one it is on, and coming from elsewhere goes to the first.
 
 ## Modules
 

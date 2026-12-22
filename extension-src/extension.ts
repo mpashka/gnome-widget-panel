@@ -102,7 +102,17 @@ const FloatingMiniPanel = GObject.registerClass(
             // full Shell reload. Handlers are disconnected in destroy().
             this._alignedChangedId = this._sets.connect(
                 'changed::aligned',
-                () => this._relocate(false)
+                () => {
+                    if (
+                        this._sets.get_int('aligned') &&
+                        !this._sets.get_string('snap-monitor')
+                    )
+                        this._sets.set_string(
+                            'snap-monitor',
+                            modelAt(this._currentMonitor())
+                        );
+                    this._relocate(false);
+                }
             );
             this._snapMonitorChangedId = this._sets.connect(
                 'changed::snap-monitor',
@@ -571,6 +581,17 @@ const FloatingMiniPanel = GObject.registerClass(
             });
         }
 
+        _currentMonitor() {
+            const rect = new Mtk.Rectangle({
+                x: this.x,
+                y: this.y,
+                width: this.width,
+                height: this.height,
+            });
+            const monitor = DISPLAY.get_monitor_index_for_rect(rect);
+            return monitor < 0 ? DISPLAY.get_primary_monitor() : monitor;
+        }
+
         // If this was moved, its width changed or the workarea has changed-----
         // Refactored and support for AUTO POSITION (Issue #5)
         _relocate(setAlign) {
@@ -581,17 +602,18 @@ const FloatingMiniPanel = GObject.registerClass(
                 width: this.width,
                 height: this.height,
             });
-            let monitor = DISPLAY.get_monitor_index_for_rect(rect);
-            if (monitor < 0) monitor = DISPLAY.get_primary_monitor();
+            let monitor = this._currentMonitor();
             // Snapping keeps to the monitor the user put the panel on, also
             // after a monitor change has moved the coordinates under it. While
             // that monitor is away the panel snaps where it is, and the key
             // stays, so the preset being left is not spoilt.
-            const snapMonitor = this._sets.get_string('snap-monitor');
-            if (setAlign || (!snapMonitor && this._sets.get_int('aligned')))
+            if (setAlign)
                 this._sets.set_string('snap-monitor', modelAt(monitor));
             else if (this._sets.get_int('aligned'))
-                monitor = indexOfModel(snapMonitor, monitor);
+                monitor = indexOfModel(
+                    this._sets.get_string('snap-monitor'),
+                    monitor
+                );
             let geom = DISPLAY.get_monitor_geometry(monitor);
 
             let align = Alignment.NONE;
