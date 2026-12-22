@@ -42,6 +42,7 @@ import {
 import * as ControlButton from './controlButton.js';
 import * as MainPanel from './mainPanel.js';
 import * as PluginManager from './pluginManager.js';
+import {MonitorWatcher, indexOfModel, modelAt} from './monitorWatcher.js';
 import {parseWidgetConfig} from './widgetConfig.js';
 
 // Persistent variable until restart of GNOME Shell
@@ -101,6 +102,10 @@ const FloatingMiniPanel = GObject.registerClass(
             // full Shell reload. Handlers are disconnected in destroy().
             this._alignedChangedId = this._sets.connect(
                 'changed::aligned',
+                () => this._relocate(false)
+            );
+            this._snapMonitorChangedId = this._sets.connect(
+                'changed::snap-monitor',
                 () => this._relocate(false)
             );
             // One setting drives orientation: `orientation` ∈ {horizontal, left,
@@ -578,6 +583,15 @@ const FloatingMiniPanel = GObject.registerClass(
             });
             let monitor = DISPLAY.get_monitor_index_for_rect(rect);
             if (monitor < 0) monitor = DISPLAY.get_primary_monitor();
+            // Snapping keeps to the monitor the user put the panel on, also
+            // after a monitor change has moved the coordinates under it. While
+            // that monitor is away the panel snaps where it is, and the key
+            // stays, so the preset being left is not spoilt.
+            const snapMonitor = this._sets.get_string('snap-monitor');
+            if (setAlign || (!snapMonitor && this._sets.get_int('aligned')))
+                this._sets.set_string('snap-monitor', modelAt(monitor));
+            else if (this._sets.get_int('aligned'))
+                monitor = indexOfModel(snapMonitor, monitor);
             let geom = DISPLAY.get_monitor_geometry(monitor);
 
             let align = Alignment.NONE;
@@ -713,6 +727,10 @@ const FloatingMiniPanel = GObject.registerClass(
                 this._sets.disconnect(this._alignedChangedId);
                 this._alignedChangedId = null;
             }
+            if (this._snapMonitorChangedId) {
+                this._sets.disconnect(this._snapMonitorChangedId);
+                this._snapMonitorChangedId = null;
+            }
             if (this._orientationChangedId) {
                 this._sets.disconnect(this._orientationChangedId);
                 this._orientationChangedId = null;
@@ -768,6 +786,8 @@ export default class FloatingMiniPanelExtension extends Extension {
         this._settings = this.getSettings();
         migrateTileTopBarMode(this._settings);
         this._floatingMiniPanel = null;
+        // Before the panel, which is then built from the right preset at once.
+        this._monitorWatcher = new MonitorWatcher(this._settings);
         this._aiCollector = new AiCollector(this.path, this._settings);
         this._sessionModeId = Main.sessionMode.connect('updated', () =>
             this._syncPanelWithSession()
@@ -814,6 +834,8 @@ export default class FloatingMiniPanelExtension extends Extension {
         Main.sessionMode.disconnect(this._sessionModeId);
         this._sessionModeId = 0;
         this._destroyPanel();
+        this._monitorWatcher.destroy();
+        this._monitorWatcher = null;
         // After the panel: its widgets hold listeners on the collector, whose
         // destroy() releases the localhost socket, the Claude endpoint
         // registration and the helper child processes.

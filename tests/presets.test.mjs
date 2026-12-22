@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import {monitorModel, monitorSetName} from '../extension/monitors.js';
 import {
     NO_PRESET,
     activePresetName,
+    bindMonitors,
     createPreset,
     emptyPresetStore,
     parsePresetStore,
+    presetForMonitors,
     removePreset,
     renamePreset,
     serializePresetStore,
@@ -20,6 +23,7 @@ const snapshot = (widgets, aligned = 5) => ({
     orientation: 'horizontal',
     'content-padding': 0,
     'main-panel': 'visible',
+    'snap-monitor': 'built-in',
 });
 
 const HOME = snapshot('home');
@@ -125,4 +129,45 @@ test('removing another preset leaves the active one alone', () => {
     const after = removePreset(store, 'p1', OFFICE);
     assert.equal(after.active, 'p2');
     assert.deepEqual(after.noPreset, store.noPreset);
+});
+
+
+test('a preset stored before monitors were known still loads', () => {
+    const {'snap-monitor': _, ...old} = HOME;
+    const store = parsePresetStore(JSON.stringify({
+        schema: 1, active: 'p1', presets: [{id: 'p1', name: 'Home', snapshot: old}],
+    }));
+    assert.deepEqual(store.presets[0].monitors, []);
+    assert.equal(store.presets[0].snapshot['snap-monitor'], '');
+});
+
+test('a monitor set switches on one preset, a preset may have several sets', () => {
+    let store = createPreset(emptyPresetStore(), HOME, 'Home');
+    store = createPreset(store, OFFICE, 'Office');
+    store = bindMonitors(store, 'p2', 'built-in + A');
+    store = bindMonitors(store, 'p2', 'built-in + B');
+    assert.equal(presetForMonitors(store, 'built-in + A').id, 'p2');
+    assert.equal(presetForMonitors(store, 'built-in'), null);
+
+    store = bindMonitors(store, 'p1', 'built-in + A');
+    assert.equal(presetForMonitors(store, 'built-in + A').id, 'p1');
+    assert.deepEqual(store.presets[1].monitors, ['built-in + B']);
+
+    store = bindMonitors(store, NO_PRESET, 'built-in + A');
+    assert.equal(presetForMonitors(store, 'built-in + A'), null);
+});
+
+test('a monitor set is named by models, whatever the order and the port', () => {
+    const external = connector =>
+        monitorModel({vendor: 'LEN', product: 'P27u-20', connector, builtin: false});
+    const laptop =
+        monitorModel({vendor: 'CMN', product: '0x1458', connector: 'eDP-1', builtin: true});
+    assert.equal(external('DP-1'), external('HDMI-1'));
+    assert.equal(monitorSetName([external('DP-1'), laptop]), 'built-in + LEN P27u-20');
+    assert.equal(monitorSetName([laptop]), 'built-in');
+    assert.equal(monitorSetName([]), '');
+    assert.equal(
+        monitorModel({vendor: null, product: null, connector: 'DP-2', builtin: false}),
+        'DP-2'
+    );
 });

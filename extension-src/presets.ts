@@ -12,6 +12,7 @@ export const PRESET_KEYS = [
     'orientation',
     'content-padding',
     'main-panel',
+    'snap-monitor',
 ] as const;
 
 export type PresetKey = (typeof PRESET_KEYS)[number];
@@ -22,11 +23,15 @@ export interface PanelSnapshot {
     orientation: string;
     'content-padding': number;
     'main-panel': string;
+    /** Model of the monitor `aligned` snaps on, '' while not known. */
+    'snap-monitor': string;
 }
 
 export interface Preset {
     id: string;
     name: string;
+    /** Monitor sets (`monitorSetName`) that switch this preset on. */
+    monitors: string[];
     snapshot: PanelSnapshot;
 }
 
@@ -81,6 +86,9 @@ function parseSnapshot(value: unknown): PanelSnapshot | null {
         orientation,
         'content-padding': padding as number,
         'main-panel': mainPanel,
+        // Absent in a preset stored before the key existed.
+        'snap-monitor':
+            typeof value['snap-monitor'] === 'string' ? value['snap-monitor'] : '',
     };
 }
 
@@ -107,6 +115,9 @@ export function parsePresetStore(raw: string): PresetStore {
         presets.push({
             id: entry.id,
             name: typeof entry.name === 'string' ? entry.name : entry.id,
+            monitors: Array.isArray(entry.monitors)
+                ? entry.monitors.filter(m => typeof m === 'string')
+                : [],
             snapshot,
         });
     }
@@ -195,7 +206,7 @@ export function createPreset(
     return {
         ...saved,
         active: id,
-        presets: [...saved.presets, {id, name, snapshot: live}],
+        presets: [...saved.presets, {id, name, monitors: [], snapshot: live}],
     };
 }
 
@@ -204,6 +215,23 @@ export function renamePreset(store: PresetStore, id: string, name: string): Pres
     return {
         ...store,
         presets: store.presets.map(p => (p.id === id ? {...p, name} : p)),
+    };
+}
+
+
+export function presetForMonitors(store: PresetStore, monitors: string): Preset | null {
+    return store.presets.find(p => p.monitors.includes(monitors)) ?? null;
+}
+
+
+/** One set switches on one preset; `NO_PRESET` only takes it off the others. */
+export function bindMonitors(store: PresetStore, id: string, monitors: string): PresetStore {
+    return {
+        ...store,
+        presets: store.presets.map(p => {
+            const others = p.monitors.filter(m => m !== monitors);
+            return {...p, monitors: p.id === id ? [...others, monitors] : others};
+        }),
     };
 }
 

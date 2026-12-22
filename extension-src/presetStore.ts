@@ -9,6 +9,7 @@ import Gio from 'gi://Gio';
 
 import {
     NO_PRESET,
+    bindMonitors,
     createPreset,
     emptyPresetStore,
     parsePresetStore,
@@ -47,6 +48,7 @@ export function readLiveSnapshot(settings): PanelSnapshot {
         orientation: settings.get_string('orientation'),
         'content-padding': settings.get_int('content-padding'),
         'main-panel': settings.get_string('main-panel'),
+        'snap-monitor': settings.get_string('snap-monitor'),
     };
 }
 
@@ -65,6 +67,7 @@ function applySnapshot(settings, snapshot: PanelSnapshot): void {
     batch.set_string('orientation', snapshot.orientation);
     batch.set_int('content-padding', snapshot['content-padding']);
     batch.set_string('main-panel', snapshot['main-panel']);
+    batch.set_string('snap-monitor', snapshot['snap-monitor']);
     batch.apply();
 }
 
@@ -91,6 +94,14 @@ export function saveAsNewPreset(settings): void {
 
 export function renameStoredPreset(settings, id: string, name: string): void {
     savePresetStore(settings, renamePreset(loadPresetStore(settings), id, name));
+}
+
+
+/** The set is connected right now, so its preset is switched on at once. */
+export function choosePresetForMonitors(settings, id: string, monitors: string): void {
+    savePresetStore(settings, bindMonitors(loadPresetStore(settings), id, monitors));
+    if (id !== NO_PRESET)
+        activatePreset(settings, id);
 }
 
 

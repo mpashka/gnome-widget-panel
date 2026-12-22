@@ -20,15 +20,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import {addAiCollectorGroup} from './prefsAiCollector.js';
 import {loadWidgetConfig, saveWidgetConfig} from './configStore.js';
-import {
-    NO_PRESET,
-    activatePreset,
-    deleteStoredPreset,
-    loadPresetStore,
-    renameStoredPreset,
-    restorePresetStore,
-    saveAsNewPreset,
-} from './presetStore.js';
+import {addPresetGroup} from './prefsPresets.js';
 import {DESCRIPTORS_BY_ID, PLUGIN_DESCRIPTORS} from './plugins/registry.js';
 import * as SystemInfo from './systemInfo.js';
 import {RELEASE_CHANNEL} from './version.js';
@@ -115,7 +107,7 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
         });
         window.add(page);
 
-        this._addPresetGroup(page, window, settings);
+        addPresetGroup(page, window, settings);
 
         const configuredGroup = new Adw.PreferencesGroup({
             title: 'Panel widgets',
@@ -160,91 +152,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
         this._addMainPanelGroup(page, window);
         addAiCollectorGroup(page, this.getSettings());
         this._addAboutGroup(page);
-    }
-
-    // First on the page: everything below it is saved into the active preset,
-    // so which one that is must be visible before anything is changed.
-    _addPresetGroup(page, window, settings) {
-        const group = new Adw.PreferencesGroup({
-            title: 'Preset',
-            description:
-                'Changes below are saved into the active preset. Switch ' +
-                'presets here or from the panel handle’s menu.',
-        });
-        page.add(group);
-
-        let rows = [];
-        let syncing = false;
-        const rebuild = () => {
-            for (const row of rows)
-                group.remove(row);
-            rows = [];
-            const store = loadPresetStore(settings);
-            const entries = [{id: NO_PRESET, name: 'No preset'}, ...store.presets];
-
-            const activeRow = new Adw.ComboRow({
-                title: 'Active preset',
-                model: Gtk.StringList.new(entries.map(e => e.name)),
-            });
-            syncing = true;
-            activeRow.selected = Math.max(
-                0,
-                entries.findIndex(e => e.id === store.active)
-            );
-            syncing = false;
-            activeRow.connect('notify::selected', () => {
-                if (syncing)
-                    return;
-                const entry = entries[activeRow.selected];
-                if (entry)
-                    activatePreset(settings, entry.id);
-            });
-            rows.push(activeRow);
-
-            for (const preset of store.presets)
-                rows.push(this._presetRow(window, settings, preset));
-
-            const addRow = new Adw.ButtonRow({
-                title: 'New preset from current',
-                start_icon_name: 'list-add-symbolic',
-            });
-            addRow.connect('activated', () => saveAsNewPreset(settings));
-            rows.push(addRow);
-
-            for (const row of rows)
-                group.add(row);
-        };
-        rebuild();
-
-        const changedId = settings.connect('changed::presets', rebuild);
-        group.connect('destroy', () => settings.disconnect(changedId));
-    }
-
-    _presetRow(window, settings, preset) {
-        const row = new Adw.EntryRow({
-            title: 'Name',
-            text: preset.name,
-            show_apply_button: true,
-        });
-        row.connect('apply', () => {
-            const name = row.text.trim();
-            if (name && name !== preset.name)
-                renameStoredPreset(settings, preset.id, name);
-        });
-        row.add_suffix(
-            this._linkButton('user-trash-symbolic', 'Delete preset', () => {
-                const before = deleteStoredPreset(settings, preset.id);
-                const toast = new Adw.Toast({
-                    title: `Preset “${preset.name}” deleted`,
-                    button_label: 'Undo',
-                });
-                toast.connect('button-clicked', () =>
-                    restorePresetStore(settings, before)
-                );
-                window.add_toast(toast);
-            })
-        );
-        return row;
     }
 
     // Detect the standalone "Hide Top Bar" extension. `installed` means its

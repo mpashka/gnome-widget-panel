@@ -314,6 +314,17 @@ Listed apart in *Add a widget*, under **Developer widgets**: a tool for working
 on the extension itself rather than a feature of the panel. Never in the default
 configuration.
 
+### Unknown monitors — `unknown-monitors`  *(optional)*
+- **Icon:** `dialog-question-symbolic`, on screen only while presets exist and
+  none is chosen for the connected monitors.
+- **What it does:** reminds you to choose a
+  [preset](use-cases/setup/presets.md) for a new set of monitors.
+- **Interactions:** hover names the monitors; click opens preferences, where
+  **Preset for these monitors** is near the top.
+- **Settings:** what to do when such monitors appear — show the question mark
+  (default) or switch to **No preset**.
+- **Presets:** the widget list belongs to a preset, so add it to each one.
+
 ### Version status — `version-status`  *(developer only)*
 - **Icon:** an amber `software-update-urgent-symbolic` with a `relogin` label
   while the panel on screen is *not* the installed build;

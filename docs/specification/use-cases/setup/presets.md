@@ -17,7 +17,7 @@ switch between them when I sit down.
 ## What a preset holds
 
 The widget list with every widget's settings, **Position** (the snap position —
-not the exact spot a panel was dragged to), **Orientation**, **Content padding**
+not the exact spot a panel was dragged to — and the monitor it snaps on), **Orientation**, **Content padding**
 and the **Main panel (top bar)** mode. Collapse, the indicator drawer and AI
 collection are shared by all presets.
 
@@ -44,6 +44,26 @@ remove each differing widget, change Position and the top-bar mode — around te
 clicks and a few reads, every time.
 
 **Frequency.** Twice a day on office days (unmeasured — the owner's estimate).
+
+## Let the monitors switch it
+
+1. Connect the monitors of that place.
+2. [S2](../steps.md#s2) — open preferences; the **Preset** group is first. With
+   the [Unknown monitors](../../widgets.md) widget on the panel, clicking its
+   question mark is this step.
+3. **Preset for these monitors** — choose the preset. It is switched on at once,
+   and again every time these monitors come back.
+
+A preset can serve several sets of monitors; its row names them. Monitors are
+told apart by model, so another desk with the same model needs no new choice.
+
+A preset chosen by hand stays until the monitors change. Monitors without a
+preset leave the current one on.
+
+A **Floating** panel is not moved by a switch: choose a **Position** in each
+preset for the panel to go to its place.
+
+**Cost.** Three clicks once per place, then none.
 
 ## Create a preset
 
@@ -91,8 +111,7 @@ afterwards stay in that slot and leave every named preset alone.
 
 - **Switch from preferences.** **Active preset** at the top of the window does
   the same as the menu; the widget list below follows at once.
-- **Switch automatically when the external monitor appears.** Not built yet —
-  issue [#30](https://github.com/mpashka/gnome-widget-panel/issues/30).
+- **Switch automatically with the monitors** — the next section.
 
 ## Result
 

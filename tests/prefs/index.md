@@ -67,8 +67,11 @@ two shipped regressions failed.
 ## Panel-level groups
 
 The runner also builds the settings groups that are **not** a widget's page and
-live in their own modules — currently the AI collector group
-([`../../extension-src/prefsAiCollector.ts`](../../extension-src/prefsAiCollector.ts)).
+live in their own modules: the AI collector group
+([`prefsAiCollector.ts`](../../extension-src/prefsAiCollector.ts)) and the Preset
+group ([`prefsPresets.ts`](../../extension-src/prefsPresets.ts)), where it also
+checks that choosing a preset for the connected monitors binds it. Settings are
+in memory, so a run changes nothing of the user's.
 They are worse than a widget page when they throw: `fillPreferencesWindow`
 failing leaves the user with **no settings window at all**, not one missing page.
 

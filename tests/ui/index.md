@@ -167,6 +167,11 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
 
 ## Directories
 
+- `t-37-preset-by-monitors.sh` — the preset chosen for a monitor set comes on
+  with it, unknown monitors keep the preset and show the question mark, a manual
+  choice survives the same set (`@tag:presets`, `@tag:widget-unknown-monitors`).
+- `t-36-snap-monitor.sh` — on two monitors a snapped panel keeps to the one the
+  user put it on (`@tag:presets`).
 - `t-29-presets.sh` — presets in the handle menu: the list appears once a preset
   exists, switching restores each slot's widgets and snap position, and an edit
   made in a preset comes back with it (`@tag:presets`).

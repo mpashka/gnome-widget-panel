@@ -159,6 +159,16 @@ export const PLUGIN_DESCRIPTORS: PluginDescriptor[] = [
             import('./break-timer/prefs.js') as Promise<PluginPreferencesModule>,
     },
     {
+        id: 'unknown-monitors',
+        label: 'Unknown monitors',
+        description:
+            'Question mark shown while no preset is chosen for the connected '
+            + 'monitors; click it to choose one.',
+        hasPreferences: true,
+        loadPreferences: () =>
+            import('./unknown-monitors/prefs.js') as Promise<PluginPreferencesModule>,
+    },
+    {
         id: 'version-status',
         label: 'Version status',
         description:

@@ -19,6 +19,7 @@ import * as Launch from './plugins/launch/index.js';
 import * as PrintScreen from './plugins/printscreen/index.js';
 import * as ScreenKeyboard from './plugins/screen-keyboard/index.js';
 import * as UbuntuSystemStatus from './plugins/ubuntu-system-status/index.js';
+import * as UnknownMonitors from './plugins/unknown-monitors/index.js';
 import * as VersionStatus from './plugins/version-status/index.js';
 
 const REGISTRY = new Map([
@@ -40,6 +41,7 @@ const REGISTRY = new Map([
     ['screen-keyboard', ScreenKeyboard],
     ['break-timer', BreakTimer],
     ['app-windows', AppWindows],
+    ['unknown-monitors', UnknownMonitors],
     ['version-status', VersionStatus],
 ]);
 

@@ -19,10 +19,11 @@ ui_start '{"schema":1,"plugins":[
   {"id":"printscreen","enabled":true},
   {"id":"clock","enabled":true},
   {"id":"ubuntu-system-status","enabled":true},
+  {"id":"unknown-monitors","enabled":true},
   {"id":"version-status","enabled":true}]}'
 
 count="$(ui_eval 'panel.get_children().filter(c => c._panelPluginId).length')"
-assert_eq "$count" "16" "all 16 configured widgets created"
+assert_eq "$count" "17" "all 17 configured widgets created"
 assert_true 'panel.visible && panel.mapped' "panel alive with every widget"
 
 if grep -q "JS ERROR" "$GWP_UI_TMP/shell.log"; then

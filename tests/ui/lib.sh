@@ -25,6 +25,8 @@
 #   assert_eq GOT WANT LABEL / assert_contains HAY NEEDLE LABEL /
 #   assert_true 'EXPR' LABEL / fail MSG
 #
+# GWP_UI_SECOND_MONITOR=WxH, set before ui_start, adds a second monitor.
+#
 # Nothing here touches the user's real session, config, state or dconf, except
 # one throwaway dconf database file (~/.config/dconf/gwpuitest).
 set -euo pipefail
@@ -137,6 +139,7 @@ ui_start() {
     ui_set pos-y 20
 
     gnome-shell --headless --virtual-monitor "$GWP_UI_MONITOR" \
+        ${GWP_UI_SECOND_MONITOR:+--virtual-monitor "$GWP_UI_SECOND_MONITOR"} \
         >"$GWP_UI_TMP/shell.log" 2>&1 &
     GWP_UI_SHELL_PID=$!
 

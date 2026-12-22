@@ -114,8 +114,8 @@ Done:
   revision.
 - [x] **Panel presets, and what the "Mini Panel" quick-settings tile is for.**
   Decided: the tile is gone (#35) and presets are switched from the drag handle's
-  menu — `docs/specification/use-cases/setup/presets.md`. Still open: switching a
-  preset automatically when the monitor set changes (#30).
+  menu — `docs/specification/use-cases/setup/presets.md`. The monitor set
+  switches them too; per-application placement (#30) is still open.
 
 ## Requested features (backlog)
 
