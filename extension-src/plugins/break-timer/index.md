@@ -56,7 +56,12 @@ is alive and feeds `advance()`:
   (`input.sleptSeconds`, no tick ran) the idle before it plus the time asleep,
   whichever is longer (`awaySeconds()`) — or the tolerant away stretch below,
   if longer. Time behind the lock screen is credited on restore (below), since
-  the panel does not exist while locked.
+  the panel does not exist while locked. Once the time away reaches
+  `breakSeconds` the elapsed counter resets to 0 — i.e. taking the break resets
+  it. Because idle time is a single shared clock, a long enough idle period
+  resets every timer whose `breakSeconds` it has reached; a rest-length idle
+  (8 min by default) is also well past the micro timer's 30 s, so it resets
+  both. A break served in full on the break screen resets the same set.
 - **Touches while away (round 3):** `trackAwayStretch()` keeps
   `state.awayStretch` (`{seconds, baseSeconds, touchTicks, touchInputSeconds,
   touchEnded, heldSeconds, touches, touchSeconds}`). While idle (reading ≥ 5 s)
@@ -93,11 +98,16 @@ is alive and feeds `advance()`:
   (the shell logs to the user journal). They exist to tune
   `AWAY_TOUCH_SECONDS`: if real returns often end on 4–6 s of input, or
   tolerated touches cluster just under 3 s, move the constant.
-  elapsed counter resets to 0 — i.e. taking the break resets it. Because idle
-  time is a single shared clock, a long enough idle period resets every timer
-  whose `breakSeconds` it has reached; a rest-length idle (8 min by default) is
-  also well past the micro timer's 30 s, so it resets both. A break served in
-  full on the break screen resets the same set.
+
+  **Measured 2026-12-22, both constants kept.** Eleven stretches of 128–426 s
+  over one working day: one touch tolerated, no runaway stretch, nothing cut
+  short by the 3 s limit. The three stretches followed by another absence
+  within a minute were separated by 24–65 s of *real input*, not by a touch;
+  tolerating that much would need `AWAY_TOUCH_SECONDS` near 60 s, which
+  together with the 120 s floor would read a minute of work between two
+  two-minute pauses as away — the failure the floor exists to prevent. Nothing
+  is known about stretches under 120 s: they are not logged, by design, because
+  none of them resets a break.
 - **Daily reset:** the daily counter has no idle break. It resets when the boot
   id changes (the machine was switched on again), after a long absence of
   `dailyResetHours` (default 6 h), or from the menu's *Start a new day*
@@ -384,6 +394,19 @@ day is tomorrow's.
 The day and absence fields were added without a schema bump: a file without
 them loads them as 0, and an older build ignores them. The restored day start wins over one the
 first ticks may already have set, being earlier.
+
+The save on teardown, and the release of the tick, hang off `_release()` rather
+than `destroy()` alone: the host calls `destroy()`, but the Shell disposes
+actors from C at session exit, and a JS override is not reached that way — the
+actor's `destroy` **signal** is, so `_release()` is called from a handler on it
+and from `destroy()`, guarded by `_destroyed` to run once. Without it the
+one-second tick outlived the actor and every logout wrote four "has been
+already disposed" warnings to the journal (gwp-344, round 4);
+[`tests/ui/t-35-break-timer-disposed-from-c.sh`](../../../tests/ui/t-35-break-timer-disposed-from-c.sh)
+disposes the actor from C and fails on any such line. The tooltip lives under
+`Main.uiGroup`, so it can be disposed first and drops its own reference from its
+`destroy` signal. The tick source is removed first inside `_release()`: anything
+throwing later must not leave it armed.
 
 ## Rendering
 

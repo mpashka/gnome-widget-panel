@@ -175,6 +175,10 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
   after the drawer looked (1.5s, as a slow AppIndicator proxy does) still shows
   its icon, themed (`gicon`) and pixmap (`content`) alike, as exactly one copy,
   vertical and horizontal (gwp-627).
+- `t-35-break-timer-disposed-from-c.sh` — the break-timer actor disposed the way
+  Clutter does it from C (session exit, or a destroyed parent), which never
+  reaches a JS `destroy()` override: its one-second tick must stop all the same,
+  with no "has been already disposed" in the shell log (gwp-344).
 - [`driver/`](driver/gwp-test-driver@gwp.test/extension.js) — test-only GNOME
   Shell extension exporting `org.gwp.TestDriver.Eval` on the test session bus
   (replaces the removed `org.gnome.Shell.Eval`). Never enable it in a real

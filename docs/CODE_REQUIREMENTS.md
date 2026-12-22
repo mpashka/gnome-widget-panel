@@ -23,7 +23,10 @@ these are the parts a change must not break.
   `destroy()`, registered in `REGISTRY` in `pluginManager.ts`. Widget-local
   helpers live next to its `index.ts`.
 - **Lifecycle (Shell 50).** `destroy()` releases every timer, signal,
-  `Soup.Server` and child process.
+  `Soup.Server` and child process — and a repeating `GLib` source is released
+  from a handler on the actor's `destroy` **signal**, because a disposal that
+  starts in C never reaches a JS override
+  ([`implementation/object-model.md`](implementation/object-model.md)).
 - **Collection belongs to the extension, never to a widget.**
   [`aiCollector.ts`](../extension-src/aiCollector.ts) owns the localhost server,
   Claude's hooks and the helper processes; `ai-agent-usage` and

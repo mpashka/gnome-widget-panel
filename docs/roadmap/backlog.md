@@ -34,6 +34,30 @@ list current when implementing or discovering stable contracts.
 When code touches an item above, its types and runtime validation are part of
 that change, not a separate cleanup task.
 
+## Teardown: widgets still relying on `destroy()` alone
+
+A disposal that starts in C — session exit, or a parent destroyed — never
+reaches a JS `destroy()` override, so a repeating `GLib` source survives it and
+runs against a disposed actor. `break-timer` releases from the actor's `destroy`
+signal (gwp-344, [`../implementation/object-model.md`](../implementation/object-model.md));
+these still do not, each with a timer whose callback touches the actor:
+
+- [ ] `plugins/clock/dateButton.ts` — one-second label update, no `_destroyed`
+  field at all.
+- [ ] `plugins/ai-agent-status/aiAgentStatus.ts` — two timers, no `_destroyed`
+  field at all.
+- [ ] `plugins/ai-agent-usage/aiAgentUsageGraph.ts` — `_destroyed` guards only
+  the async continuation.
+- [ ] `plugins/version-status/index.ts` — same.
+- [ ] `plugins/cpu-load-monitor/cpuGraph.ts` — `_sample()` checks `_destroyed`
+  first, which makes it harmless today but still leaves the source armed.
+- [ ] `extension.ts` `FloatingMiniPanel.destroy()` destroys plugin actors in an
+  unguarded loop: one widget throwing skips the teardown of all the others
+  (the shape of issue #7, see `controlButton.ts`).
+
+Only `break-timer` was seen failing in a real journal; the rest are the same
+shape found while fixing it.
+
 ## Versioning
 
 Canonical docs: [`docs/process/release.md`](../process/release.md). Summary:

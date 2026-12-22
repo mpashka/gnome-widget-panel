@@ -185,6 +185,12 @@ export const BreakTimerGraph = GObject.registerClass(
                 visible: false,
             });
             Main.uiGroup.add_child(this._tooltip);
+            // The tooltip hangs off uiGroup, not off this widget, so a session
+            // exit can dispose it first; then _release() would reach for an
+            // object that is already gone.
+            this._tooltip.connect('destroy', () => {
+                this._tooltip = null;
+            });
             this._repaintId = this.connect('repaint', () => this._draw());
             this._hoverId = this.connect('notify::hover', () => this._onHoverChanged());
             this._pressId = this.connect(
@@ -195,10 +201,22 @@ export const BreakTimerGraph = GObject.registerClass(
                 GLib.PRIORITY_DEFAULT,
                 TICK_INTERVAL_SECONDS,
                 () => {
+                    // Released already: the source is removed in _release(), so
+                    // this only catches a release that threw halfway.
+                    if (this._destroyed) {
+                        this._timeoutId = null;
+                        return GLib.SOURCE_REMOVE;
+                    }
                     this._tick();
                     return GLib.SOURCE_CONTINUE;
                 }
             );
+            // The host calls destroy(), but the Shell can also dispose the actor
+            // from C — at session exit, or with a parent — and a JS override is
+            // not reached that way, while the signal is: without this the tick
+            // outlived the actor at logout (gwp-344). _release() is idempotent,
+            // so the signal super.destroy() emits does nothing twice.
+            this.connect('destroy', () => this._release());
             this._restore();
         }
 
@@ -937,7 +955,23 @@ export const BreakTimerGraph = GObject.registerClass(
         }
 
         destroy() {
+            this._release();
+            super.destroy();
+        }
+
+        // Everything the widget holds, given up once, whichever way the actor
+        // goes away — destroy() or the 'destroy' signal of a disposal that
+        // started in C.
+        _release() {
+            if (this._destroyed)
+                return;
             this._destroyed = true;
+            // The tick goes first: a source left armed by anything throwing
+            // below would run against an actor already on its way out.
+            if (this._timeoutId) {
+                GLib.Source.remove(this._timeoutId);
+                this._timeoutId = null;
+            }
             this._persist();
             // Before the cancellable is cancelled: the inhibitor releases its
             // cookie through a fresh call, and GDBus short-circuits a call made
@@ -946,10 +980,6 @@ export const BreakTimerGraph = GObject.registerClass(
             // own cancellable for a reply still in flight.
             this._pauseInhibitor.destroy();
             this._cancellable.cancel();
-            if (this._timeoutId) {
-                GLib.Source.remove(this._timeoutId);
-                this._timeoutId = null;
-            }
             if (this._repaintId) {
                 this.disconnect(this._repaintId);
                 this._repaintId = null;
@@ -974,7 +1004,6 @@ export const BreakTimerGraph = GObject.registerClass(
                 this._tooltip.destroy();
                 this._tooltip = null;
             }
-            super.destroy();
         }
     }
 );

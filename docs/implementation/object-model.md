@@ -91,6 +91,21 @@ released in `destroy()`.
 Every timer, signal, child actor and compositor override must be released in
 `destroy()`.
 
+🚨 **`destroy()` alone is not the whole teardown.** The host calls it, but
+Clutter also disposes actors from C — the session ends, or a parent is
+destroyed — and a JS `destroy()` override is not reached that way. What is
+reached is the actor's `destroy` **signal**. A widget holding a repeating
+`GLib` source therefore releases from a handler on that signal and lets
+`destroy()` call the same release, which must be idempotent:
+`breakTimerGraph.ts` `_release()` is the worked example, pinned down by
+[`tests/ui/t-35-break-timer-disposed-from-c.sh`](../../tests/ui/t-35-break-timer-disposed-from-c.sh).
+Without it the tick runs on a disposed actor and the journal fills with "has
+been already disposed" (gwp-344, seen at a real logout). An actor parented
+somewhere else — a tooltip under `Main.uiGroup` — can go first, so the
+reference to it is dropped from its own `destroy` signal too. Widgets that
+still rely on `destroy()` alone are listed in
+[`../roadmap/backlog.md`](../roadmap/backlog.md).
+
 ### `MainPanelController`
 
 Owns the GNOME Shell top bar (`Main.layoutManager.panelBox`, the "main panel")
