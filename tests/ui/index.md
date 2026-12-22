@@ -80,7 +80,10 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
   menu building with the configured pause lengths, and the end of the working day
   (nothing before the deadline, the daily reminder and a full bar after it, and
   silence with the limit switched off)
-  (`@tag:widget-break-timer`, `@tag:session-inhibitor`).
+  (`@tag:widget-break-timer`, `@tag:session-inhibitor`). 🚨 **Flaky** at `:45`:
+  the widget's own tick is frozen only at `:157`, so a stray real tick makes the
+  first break read `0:09` instead of `0:10` — see
+  [`../../docs/roadmap/backlog.md`](../../docs/roadmap/backlog.md).
 - `t-19-caffeine-duration.sh` — caffeine's timed keep-awake: the right-click
   menu of durations, the deadline and auto-off timer a duration arms, and
   turning it off clearing both. The shared `SessionInhibitor`'s D-Bus calls are

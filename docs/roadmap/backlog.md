@@ -60,6 +60,11 @@ shape found while fixing it.
 
 ## Flaky tests
 
+- [ ] `tests/ui/t-18-break-timer-reminders.sh:45` — "the break counts down"
+  reads `0:09` instead of `0:10` now and then. The section at lines 33–45 drives
+  ticks by hand while the widget's own one-second source is still live; it is
+  frozen only at `:157`. One stray real tick between `$TICK(5)` and the read
+  costs exactly the second observed. Freeze the tick for that section too.
 - [ ] `tests/ui/t-28-screen-keyboard.sh` — about half the runs come back with
   stray letters of the other script ("љбб" for "абв", "đđ" for "ab") and a
   different assertion fails each time: the keymap the virtual input device
