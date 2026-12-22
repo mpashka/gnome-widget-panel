@@ -178,6 +178,14 @@ Specification: [`../specification/break-timer.md`](../specification/break-timer.
 - [ ] Revisit the daily-counter boundary from real use: a machine left on
   overnight leans entirely on the long-absence rule, and a midday reboot forgets
   the morning.
+- [ ] Log the evening, the way the away stretches and the daily reset are
+  logged. Today the day-end window being shown, a postpone, the plain limit
+  message and any withdrawal print nothing, and only `dayEndSnoozedUntil`
+  reaches the store — so "the window came up at 21:30 and its postpone worked"
+  cannot be checked from a journal after the fact, and the double-popup
+  regression leaves no trace at all outside a UI test. One line per raised and
+  withdrawn daily reminder, with its reason, would make the evening as
+  verifiable as the morning (found while closing gwp-344).
 
 ### clock settings
 

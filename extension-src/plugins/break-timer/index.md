@@ -99,9 +99,9 @@ is alive and feeds `advance()`:
   `AWAY_TOUCH_SECONDS`: if real returns often end on 4–6 s of input, or
   tolerated touches cluster just under 3 s, move the constant.
 
-  **Measured 2026-12-22, both constants kept.** Eleven stretches of 128–426 s
-  over one working day: one touch tolerated, no runaway stretch, nothing cut
-  short by the 3 s limit. The three stretches followed by another absence
+  **Measured 2026-12-22, both constants kept.** Sixteen stretches of 128–426 s
+  over one working day (eleven read at 15:10, five more by 19:48): one touch
+  tolerated, no runaway stretch, nothing cut short by the 3 s limit. The three stretches followed by another absence
   within a minute were separated by 24–65 s of *real input*, not by a touch;
   tolerating that much would need `AWAY_TOUCH_SECONDS` near 60 s, which
   together with the 120 s floor would read a minute of work between two
@@ -249,6 +249,16 @@ follows hangs off that:
   `_openPostponeMenu()` — `DAY_END_POSTPONE_MINUTES`, two `_addStepperItem()`
   rows (a free length via `stepDuration`, a time of day in quarter-hours) and
   the route into preferences, which is the only place the habitual time changes.
+- **From outside the shell the evening is nearly invisible** — worth knowing
+  before promising to check it from a journal. The widget logs exactly two kinds
+  of line (`away …` and `a new working day — …`); the window being shown, a
+  postpone, the plain limit message and a withdrawal print nothing. The one
+  passive trace is the store's `dayEndSnoozedUntil`: nothing else ever raises it,
+  so a value in the future proves both that the window was up and that the
+  postpone took effect (it is written by the next periodic save, within 30 s of
+  the click, not at once). A *second* popup leaves no trace at all — the limit
+  message's `quietUntil` is memory-only — so "no second popup" can only be
+  judged on screen or by `tests/ui/t-24-day-end-window.sh`.
 
 ## Reminders
 
