@@ -24,6 +24,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {clearOnDestroy} from '../../actorRelease.js';
 import {formatClock, formatDuration, stepDuration} from '../../duration.js';
 import {
     DAY_END_POSTPONE_MINUTES,
@@ -217,6 +218,10 @@ export class BreakReminderUi {
         // window owns the monitor. (Shell 50 accepts only trackFullscreen and
         // affectsStruts here — an unknown key throws.)
         Main.layoutManager.addChrome(this._message, {trackFullscreen: true});
+        clearOnDestroy(this._message, () => {
+            this._message = null;
+            this._messageVisible = false;
+        });
     }
 
     _showMessage(reminder, timer) {
@@ -313,12 +318,18 @@ export class BreakReminderUi {
     }
 
 
+    // The key carries which kind of message this is, not only its timer and
+    // stage: the daily limit's "limit reached" and its end-of-day window are
+    // both `daily:due`, and a key without the difference let the one inherit
+    // the other's buttons — a split button that postponed a window no longer
+    // on screen.
     _syncMessageActions() {
         if (!this._messageTimer)
             return;
+        const kind = this._messagePersistent ? 'day-end' : 'transient';
         this._fillActions(
             this._messageActions,
-            `message:${this._messageTimer.name}:${this._messageStage}:` +
+            `message:${this._messageTimer.name}:${this._messageStage}:${kind}:` +
                 `${this._messageOffersActions()}`,
             this._messageTimer,
             this._messageOffersActions()
@@ -450,6 +461,8 @@ export class BreakReminderUi {
         if (!this._message || !this._messageVisible)
             return;
         this._messageVisible = false;
+        // The next showing builds its own buttons, whatever it turns out to be.
+        this._actionsKey = '';
         this._message.remove_all_transitions();
         this._message.ease({
             opacity: 0,
@@ -497,6 +510,10 @@ export class BreakReminderUi {
         this._screen.add_child(this._screenBox);
         this._screen.connect('key-press-event', (actor, event) => this._onKeyPress(event));
         Main.layoutManager.modalDialogGroup.add_child(this._screen);
+        clearOnDestroy(this._screen, () => {
+            this._screen = null;
+            this._screenVisible = false;
+        });
     }
 
     _showScreen(reminder, timer) {
@@ -538,6 +555,7 @@ export class BreakReminderUi {
         if (!this._screen || !this._screenVisible)
             return;
         this._screenVisible = false;
+        this._actionsKey = '';
         this._releaseGrab();
         this._screen.remove_all_transitions();
         this._screen.ease({
@@ -589,8 +607,9 @@ export class BreakReminderUi {
 
     // --- Shared -------------------------------------------------------------
 
-    // Rebuild the Postpone/Skip row only when the timer, the stage or whether
-    // actions are offered at all changes (all of it carried by `key`), so a
+    // Rebuild the Postpone/Skip row only when the timer, the stage, the kind of
+    // message or whether actions are offered at all changes (all of it carried
+    // by `key`, cleared when the message or the screen goes away), so a
     // once-a-second text update never rebuilds actors under the pointer.
     _fillActions(container, key, timer, offered = true) {
         if (this._actionsKey === key)
@@ -660,6 +679,9 @@ export class BreakReminderUi {
         Main.uiGroup.add_child(menu.actor);
         menu.actor.hide();
         this._postponeMenu = menu;
+        clearOnDestroy(menu.actor, () => {
+            this._postponeMenu = null;
+        });
 
         for (const minutes of DAY_END_POSTPONE_MINUTES) {
             const item = new PopupMenu.PopupMenuItem(formatClock(minutes * 60));

@@ -78,7 +78,6 @@ const IndicatorClone = GObject.registerClass(
                 GObject.BindingFlags.SYNC_CREATE
             );
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
 
             this._parent.bind_property_full(
@@ -104,7 +103,6 @@ const IndicatorClone = GObject.registerClass(
                 null
             );
 
-            // Get indicator menu properties -----------------------------------
             if (this._ind.menu) {
                 this._indActor = this._ind.menu.sourceActor;
                 this._indArrow = this._ind.menu.arrowAlignment;
@@ -161,7 +159,6 @@ const IndicatorClone = GObject.registerClass(
                 this._toggleMenuProps(this.mapped);
             });
 
-            // START CODE VERTICAL
             this.connect_after('notify::' + this.orientStr, () => {
                 if (this._ind.menu) {
                     if (this[this.orientStr]) {
@@ -186,7 +183,6 @@ const IndicatorClone = GObject.registerClass(
                 }
             });
 
-            // Connect actions -------------------------------------------------
             this.connect('button-press-event', (obj, event) => {
                 if (event.get_button() === 2) {
                     // AppIndicator roles are dynamic, so we cant handle them!
@@ -247,7 +243,6 @@ const IndicatorClone = GObject.registerClass(
             );
         }
 
-        // Find indicator childs and add containers recursively ----------------
         _findIndChilds(indContainer, container) {
             let childs = indContainer.get_children();
             for (let c = 0; c < childs.length; c++) {
@@ -282,7 +277,6 @@ const IndicatorClone = GObject.registerClass(
                         GObject.BindingFlags.SYNC_CREATE
                     );
 
-                    // START CODE VERTICAL
                     this.bind_property(
                         this.orientStr,
                         this._containers[i],
@@ -321,10 +315,13 @@ const IndicatorClone = GObject.registerClass(
                         this._parent._alwaysBox.remove_child(this);
                     } else {
                         // Double check we found what we want and add it
-                        // to the corresponding container.
+                        // to the corresponding container. An St.Icon is
+                        // copied even before it has a gicon: AppIndicators
+                        // load theirs asynchronously, often after the settle
+                        // timeout, and the gicon binding fills the copy in.
                         if (
                             childs[c].content ||
-                            childs[c].gicon ||
+                            childs[c] instanceof St.Icon ||
                             childs[c].text
                         )
                             this._addChildToContainer(
@@ -336,7 +333,6 @@ const IndicatorClone = GObject.registerClass(
             }
         }
 
-        // Add indicator childs to their parent container ----------------------
         _addChildToContainer(child, container) {
             this._indChilds.push(child);
             let j = this._indChilds.indexOf(child);
@@ -352,28 +348,13 @@ const IndicatorClone = GObject.registerClass(
             //container.add_child(this._childs[j]);
             //}
 
-            // Clutter.Actor (AppIndicator)
-            if (child.content) {
-                this._childs[j] = new St.Icon({
-                    style_class: 'system-status-icon',
-                });
-                container.add_child(this._childs[j]);
-                this._indChilds[j].bind_property(
-                    'content',
-                    this._childs[j],
-                    'gicon',
-                    GObject.BindingFlags.SYNC_CREATE
-                );
-                this._indChilds[j].bind_property(
-                    'visible',
-                    this._childs[j],
-                    'visible',
-                    GObject.BindingFlags.SYNC_CREATE
-                );
-            }
-
-            // St.Icon (Extension or AppIndicator)
-            if (child.gicon) {
+            // St.Icon (Extension or AppIndicator) — exactly one copy, with or
+            // without an image yet. A themed icon arrives as `gicon`; an
+            // AppIndicator pixmap (e.g. Telemost) arrives as the actor's
+            // `content` and leaves `gicon` null. Both are bound, so whichever
+            // comes — now or later — fills the copy. Two copies (one per
+            // property) left a sized empty icon next to the real one.
+            if (child instanceof St.Icon) {
                 // HACK for not realized St.Labels e.g. System Monitor
                 // to realize them, so a binding can be established.
                 if (child.get_next_sibling() instanceof St.Label)
@@ -397,6 +378,15 @@ const IndicatorClone = GObject.registerClass(
                     'gicon',
                     GObject.BindingFlags.SYNC_CREATE
                 );
+                this._indChilds[j].bind_property_full(
+                    'content',
+                    this._childs[j],
+                    'gicon',
+                    GObject.BindingFlags.SYNC_CREATE,
+                    // A null content must not wipe a themed gicon.
+                    (binding, value) => (value ? [true, value] : [false, null]),
+                    null
+                );
                 if (container !== this) {
                     this._indChilds[j].bind_property(
                         'visible',
@@ -405,6 +395,24 @@ const IndicatorClone = GObject.registerClass(
                         GObject.BindingFlags.SYNC_CREATE
                     );
                 }
+            } else if (child.content) {
+                // Clutter.Actor with image content, not an St.Icon (AppIndicator)
+                this._childs[j] = new St.Icon({
+                    style_class: 'system-status-icon',
+                });
+                container.add_child(this._childs[j]);
+                this._indChilds[j].bind_property(
+                    'content',
+                    this._childs[j],
+                    'gicon',
+                    GObject.BindingFlags.SYNC_CREATE
+                );
+                this._indChilds[j].bind_property(
+                    'visible',
+                    this._childs[j],
+                    'visible',
+                    GObject.BindingFlags.SYNC_CREATE
+                );
             }
 
             // St.Label (Extension)
@@ -421,7 +429,6 @@ const IndicatorClone = GObject.registerClass(
                     this._childs[j],
                     'text',
                     GObject.BindingFlags.SYNC_CREATE,
-                    // START CODE VERTICAL
                     (binding, value) => {
                         if (this[this.orientStr])
                             value = value.replace(/\s/g, '\n');
@@ -438,7 +445,6 @@ const IndicatorClone = GObject.registerClass(
             }
         }
 
-        // Remove indicator childs ---------------------------------------------
         _removeChildFromContainer(child, container) {
             if (this._indChilds) {
                 let j = this._indChilds.indexOf(child);
@@ -460,14 +466,12 @@ const IndicatorClone = GObject.registerClass(
                 if (on) {
                     this._ind.menu.sourceActor = this;
                     this._ind.menu._arrowAlignment = 0.5;
-                    // START CODE VERTICAL
                     if (this[this.orientStr])
                         this._ind.menu._boxPointer._userArrowSide =
                             St.Side.LEFT;
                 } else {
                     this._ind.menu.sourceActor = this._indActor;
                     this._ind.menu.arrowAlignment = this._indArrow;
-                    // START CODE VERTICAL
                     this._ind.menu._boxPointer._userArrowSide = St.Side.TOP;
                 }
             } else {
@@ -478,7 +482,6 @@ const IndicatorClone = GObject.registerClass(
                         this._ind.arcMenu._arrowAlignment = 0.5;
                         this._ind.arcMenuContextMenu.sourceActor = this;
                         this._ind.arcMenuContextMenu._arrowAlignment = 0.5;
-                        // START CODE VERTICAL
                         if (this[this.orientStr]) {
                             this._ind.arcMenu._boxPointer._userArrowSide =
                                 St.Side.LEFT;
@@ -492,7 +495,6 @@ const IndicatorClone = GObject.registerClass(
                             this._indActor;
                         this._ind.arcMenuContextMenu.arrowAlignment =
                             this._indArrow;
-                        // START CODE VERTICAL
                         this._ind.arcMenu._boxPointer._userArrowSide =
                             St.Side.TOP;
                         this._ind.arcMenuContextMenu._boxPointer._userArrowSide =
@@ -509,9 +511,8 @@ const IndicatorClone = GObject.registerClass(
             }
 
             if (this._parent._cloned) {
-                this._parent._cloned.splice(
-                    this._parent._cloned.indexOf(this._ind, 1)
-                );
+                const i = this._parent._cloned.indexOf(this._ind);
+                if (i >= 0) this._parent._cloned.splice(i, 1);
             }
 
             if (this.get_parent()) {
@@ -610,7 +611,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 null
             );
 
-            // START CODE VERTICAL
             this._alwaysBox.bind_property_full(
                 'height',
                 this._dividerBox,
@@ -629,7 +629,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 null
             );
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
 
             this._parent.bind_property_full(
@@ -698,7 +697,6 @@ export const IndicatorsDrawer = GObject.registerClass(
             if (clone.get_parent() !== box) box.add_child(clone);
         }
 
-        // Start cloning indicators --------------------------------------------
         _cloneIndicators(box, child) {
             if (
                 // this._ind is null error of user 'from the 51st state'!
@@ -709,7 +707,11 @@ export const IndicatorsDrawer = GObject.registerClass(
                 child.firstChild !== STATUSAREA['dateMenu'] &&
                 child.firstChild !== STATUSAREA['quickSettings']
             ) {
-                // Calculate real position of indicator in panel and ensure.
+                // A clone's position is its index across the three panel boxes
+                // read left to right, with the three indicators this drawer
+                // never clones spliced out so the indices match the clone list.
+                // Every existing clone is renumbered too, because its index
+                // shifts whenever an indicator appears or disappears.
                 let l = LEFTBOX.get_children();
                 let c = CENTERBOX.get_children();
                 let r = RIGHTBOX.get_children();
@@ -725,7 +727,6 @@ export const IndicatorsDrawer = GObject.registerClass(
                 for (let clone of clones)
                     clone._pos = a.indexOf(clone._ind.get_parent());
 
-                // Get indicator role from statusarea
                 let role = '';
                 for (role in STATUSAREA) {
                     if (child.firstChild === STATUSAREA[role]) {
@@ -737,13 +738,11 @@ export const IndicatorsDrawer = GObject.registerClass(
                     return;
                 this._cloned.push(child.firstChild);
 
-                // Get 'always' state of indicator
                 if (['apps-menu', 'places-menu'].includes(role)) return;
 
                 let alwaysRoles = this._sets.get_strv('always');
                 let always = this._forceAlways || alwaysRoles.includes(role);
 
-                // Create clone of indicator
                 let clone = new IndicatorClone(
                     this,
                     child.firstChild,

@@ -17,7 +17,9 @@ import * as GnomeMenu from './plugins/gnome-menu/index.js';
 import * as KeyboardLayout from './plugins/keyboard-layout/index.js';
 import * as Launch from './plugins/launch/index.js';
 import * as PrintScreen from './plugins/printscreen/index.js';
+import * as ScreenKeyboard from './plugins/screen-keyboard/index.js';
 import * as UbuntuSystemStatus from './plugins/ubuntu-system-status/index.js';
+import * as UnknownMonitors from './plugins/unknown-monitors/index.js';
 import * as VersionStatus from './plugins/version-status/index.js';
 
 const REGISTRY = new Map([
@@ -36,8 +38,10 @@ const REGISTRY = new Map([
     ['printscreen', PrintScreen],
     ['launch', Launch],
     ['caffeine', Caffeine],
+    ['screen-keyboard', ScreenKeyboard],
     ['break-timer', BreakTimer],
     ['app-windows', AppWindows],
+    ['unknown-monitors', UnknownMonitors],
     ['version-status', VersionStatus],
 ]);
 
@@ -116,7 +120,7 @@ export function updateConfiguredPlugins(parent, extensionPath, settings, existin
         const {item, key} = entry;
         const plugin = REGISTRY.get(item.id);
         if (!plugin) {
-            log(`widget-panel: skipping unknown widget id "${item.id}"`);
+            console.warn(`widget-panel: skipping unknown widget id "${item.id}"`);
             continue;
         }
         try {

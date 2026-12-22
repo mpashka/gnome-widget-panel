@@ -55,7 +55,15 @@ const AWAKE_CHOICES = [
 
 const CaffeineButton = GObject.registerClass(
     class CaffeineButton extends St.Button {
-        _init(options) {
+        constructor(options) {
+            super({
+                style_class: 'button ctlBtn',
+                reactive: true,
+                track_hover: true,
+                can_focus: true,
+                child: buildButtonContent(options, DEFAULTS),
+            });
+
             this._options = options;
             this._destroyed = false;
             // The session inhibitor itself lives in the shared module; this
@@ -71,14 +79,6 @@ const CaffeineButton = GObject.registerClass(
             this._expiryId = null;
             this._tooltipTickId = null;
             this._menu = null;
-
-            super._init({
-                style_class: 'button ctlBtn',
-                reactive: true,
-                track_hover: true,
-                can_focus: true,
-                child: buildButtonContent(options, DEFAULTS),
-            });
 
             this._tooltip = new St.Label({
                 style_class: 'dash-label',

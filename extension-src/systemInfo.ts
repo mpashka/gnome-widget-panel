@@ -74,7 +74,7 @@ async function readTextFile(path) {
 // synchronous spawn blocks the compositor's main loop for the lifetime of the
 // child. The synchronous GLib spawn that used to be here was flagged as
 // EGO-X-002 by the store's automated review and violated the "no synchronous
-// I/O on the Shell thread" rule in AGENTS.md. `Gio.Subprocess` with
+// I/O on the Shell thread" rule in docs/CODE_REQUIREMENTS.md. `Gio.Subprocess` with
 // `communicate_utf8_async` is the sanctioned equivalent, and is what the
 // plugin's out-of-process collectors already use.
 async function runCommand(argv) {
@@ -194,13 +194,13 @@ export async function releaseNotesUrl(): Promise<string> {
 // in the prefs process it is not, so fall back to `gnome-shell --version`.
 async function gnomeShellVersion() {
     try {
-        // Only importable inside the gnome-shell process.
-        // eslint-disable-next-line no-undef
-        const Config = imports.misc.config;
-        if (Config && Config.PACKAGE_VERSION)
+        // The resource exists only inside the gnome-shell process, so the import
+        // has to be dynamic: a static one would break the preferences process.
+        const Config = await import('resource:///org/gnome/shell/misc/config.js');
+        if (Config.PACKAGE_VERSION)
             return String(Config.PACKAGE_VERSION);
     } catch (_e) {
-        // Not in the Shell process (or legacy imports unavailable).
+        // Not in the Shell process.
     }
     const out = await runCommand(['gnome-shell', '--version']);
     if (out) {

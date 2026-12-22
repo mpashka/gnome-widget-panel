@@ -2,8 +2,8 @@
 
 `@tag:widget-break-timer`
 
-Back to the [user guide](index.md) · [all widgets](widgets.md). Developer notes:
-[`../../extension-src/plugins/break-timer/index.md`](../../extension-src/plugins/break-timer/index.md).
+Back to the [user guide](user-guide.md) · [all widgets](widgets.md). Developer notes:
+[`../../extension-src/plugins/break-timer/README.md`](../../extension-src/plugins/break-timer/README.md).
 
 The **Break timer** widget (`break-timer`) is a Workrave-style rest reminder: it
 measures how long you have actually been working — not how long the computer has
@@ -12,9 +12,7 @@ This page is the user-facing contract for that behaviour: the three timers, when
 each one resets, and the two-stage reminder (a passive warning first, a dimmed
 break screen second).
 
-Everything on this page is implemented. The daily counter's day boundary is the
-part still under review — see [Resetting the daily
-counter](#resetting-the-daily-counter).
+Everything on this page is implemented.
 
 ## The three timers
 
@@ -65,13 +63,39 @@ Three consequences worth stating explicitly:
 - **A partial break resets nothing.** Twenty seconds away from a 30-second micro
   break leaves the counter frozen where it was, not reduced. Breaks do not
   accumulate from fragments.
+- **A brief touch does not end a break in progress.** Nudging the mouse or
+  pressing a key in passing — up to **3 seconds** of input — with at least
+  **two minutes** away on **both** sides of it does not start the break over:
+  the time away counts through it, and the touch is not counted as work. Until
+  the two minutes after it have passed, the touch is only *pending*: input
+  again before then means you are back after all — the break ends where the
+  touch was, and the work since is counted in full. So reading, scrolling or
+  clicking every few seconds or minutes never turns into a break, and nothing
+  of it is lost. Longer input is a return, as before; breaks shorter than two
+  minutes — the 30-second micro break — get no allowance at all. Each away
+  stretch of two minutes or more leaves one line in the system journal (its
+  length, the touches tolerated, the input that ended it), so the 3 seconds can
+  be tuned from real use.
 - **An overdue timer follows the same rule.** A red bar does not clear itself
   because time passed or because you dismissed a reminder; it clears when you
   actually stay away for the break length.
 
 The reset is driven purely by idle time, so it happens whether the break came
 from a reminder, from lunch, or from an unrelated interruption. Nothing needs to
-be pressed for a break to count.
+be pressed for a break to count — and it does not matter how the time away is
+spent: idle at an unlocked screen, behind the **lock screen** (the time before
+the lock counts too, not only the time after it), or with the machine
+**suspended**. Away at least as long as a timer's break, that timer starts over.
+
+**A micro break is not offered when the rest break is close.** If, when a micro
+break comes due, the rest break is less than **two thirds of the micro
+interval** away (under 6:40 with the default 10 minutes), or is owed and being
+offered right now, the micro break is settled silently: its timer starts over
+as if it had been taken, and the rest break — which settles it anyway —
+follows within minutes. Two interruptions in a row for the same purpose would
+only teach you to wave both away. A rest break you **postponed** (or whose
+message you let pass) does not count: it is not coming soon, so the micro
+breaks go on as usual. Nor does the daily limit — it is not a break.
 
 ## Resetting the daily counter
 
@@ -79,7 +103,7 @@ The daily limit needs its own rules, because the idle rule above is wrong for
 it. Its "break" is the end of the working day, and a lunch break is *part of* a
 working day — a counter that a one-hour lunch zeroes does not measure a day.
 
-The daily counter resets when **either** of these happens:
+The daily counter resets when **any** of these happens:
 
 1. **The computer is switched on.** The working day starts at boot: the counter
    is tied to the current boot, so a reboot begins a new day and a GNOME Shell
@@ -87,20 +111,59 @@ The daily counter resets when **either** of these happens:
    work that runs past midnight is the same working day, and a counter that
    emptied at 00:00 would excuse exactly the session that most needs the
    warning.
-2. **A long absence ends.** A continuous idle period of at least *end the day
-   after*, default **6 hours** (0 disables this rule). This covers a night's
-   sleep on a machine that is never switched off, and it is long enough that no
-   meal, meeting or errand can trigger it.
+2. **A night's sleep.** A pause of at least *shortest sleep that ends the day*
+   (default **4 hours**, 0 disables this rule) that **began between the night
+   hours** — default **22:00 to 07:00**. This is what starts a new day on a
+   machine that is never switched off, and it is deliberately a clock rule, not
+   an amount of absence: a night is a night because of when it happened, not
+   because of how long you were gone.
+
+   What follows from it, in the order it tends to surprise:
+
+   - a pause that begins **before** the night hour counts from that hour: you
+     stop at 21:59, the four hours are up at 02:00 — not at 01:59;
+   - a pause that begins **after** the morning hour never ends the day, however
+     long it runs. Away from 07:01 until the evening? Still the same working
+     day. That is the point: an afternoon of meetings and errands is part of a
+     working day, and only the night ends one;
+   - a pause that begins **before** the morning hour does end the day, even
+     though it finishes long after it: away from 06:40, back at 10:51 — a new
+     day, started at 10:51;
+   - the rule repeats through the night. Stop at 00:30, look in on the machine
+     at 02:00 for ten minutes, sleep until 08:00: the ten minutes are a return
+     to work, the four hours start again from 02:10, and the morning is a new
+     day all the same;
+   - **touching the machine every three hours all night means the day never
+     ended** — and that is the answer the rule gives on purpose: nobody who did
+     that has slept;
+   - only a real touch interrupts the night. A nudged mouse or a key pressed to
+     wake the screen — up to 3 seconds of input with a couple of minutes of
+     quiet on either side — leaves the pause standing;
+   - a **suspended** machine is away for as long as it slept, and a **locked**
+     screen is no different: the panel is destroyed on lock, and the night is
+     read back from the clock when the screen comes back;
+   - a touch in the middle of an absence is not work: it neither starts the new
+     day nor adds to it. The day starts when a burst longer than 5 minutes shows
+     you are back — at that burst's first second, and its minutes count.
+
+   When the new day starts after today's end of the working day (you were away
+   from 06:50 and came back at 22:30), it is tomorrow's day, exactly as with
+   *Start a new day* below — also when the night is noticed only as the screen
+   is unlocked.
+
+3. **You say so.** *Start a new day* in the widget's right-click menu — for a
+   morning the widget could not recognise by itself, or simply a fresh start.
+   It asks nothing and happens at once: today's counter, the day's start and
+   tonight's postponement of the end-of-day window all start over. The break
+   timers are not touched. Pressed **after** today's end of the working day
+   (say at 23:00), the new day is tomorrow's: tonight's window does not come
+   back, and the next one comes at tomorrow's end of day. Pressed before it —
+   in the morning, or at 00:30 after a late night — the day is today's.
 
 Nothing else resets it: not a micro break, not a rest break, not dismissing a
-reminder, and not restarting GNOME Shell.
-
-> **Provisional.** Tying the day to the boot is the simple reading of "the day
-> starts when I switch the computer on", and it is deliberately the first
-> version: a machine left on overnight leans entirely on rule 2, and a machine
-> rebooted at lunchtime forgets the morning. Expect this rule to change once
-> there is real experience with it; the two rules above are the part of this
-> page most likely to move.
+reminder, and not restarting GNOME Shell. A machine rebooted at lunchtime still
+forgets the morning — the boot is the simple reading of "the day starts when I
+switch the computer on".
 
 **The counters are persisted** to
 `$XDG_STATE_HOME/gnome-widget-panel/break-timer.json` (usually
@@ -110,11 +173,17 @@ wipes it, so the counters are stored along with the boot and the moment they
 were last updated, and restored on start:
 
 - The daily counter is restored when the store belongs to the current boot and
-  the gap since the save is shorter than the long-absence rule; otherwise it
+  the gap since the save was not a night's sleep; otherwise it
   starts at zero.
-- The micro and rest counters are restored only when the gap between the stored
-  timestamp and now is shorter than the timer's break length — a longer gap is
-  itself a break, so those timers start at zero.
+- With it go **when the working day started** and **how long tonight's
+  end-of-day window was put off**, under the same rule: changing a setting
+  (which rebuilds the widget) neither brings back a window you have answered
+  nor forgets the evening.
+- The micro and rest counters are restored only when the time away is shorter
+  than the timer's break length — a longer absence is itself a break, so those
+  timers start at zero. The time away is the gap since the save **plus the idle
+  already running at it**: the screen locks minutes into an absence, and the
+  panel is put away (and saves) at that moment.
 
 ## The reminders
 
@@ -199,7 +268,8 @@ The daily limit gets stage 1 only: reaching it shows the message
 (`Daily limit reached — call it a day`) and the bar turns red, and that is all.
 There is no dimmed screen and no countdown, because there is no break length to
 count down and no useful way to enforce the end of a working day. While the
-limit stands the message returns at most once an hour of work.
+limit stands the message returns at most once an hour of work — until the end
+of the working day, below, if that is switched on.
 
 ### The end of the working day
 
@@ -251,9 +321,20 @@ Two consequences worth stating:
   by itself the moment the screen is yours again. A window that cannot be closed
   must not be able to appear on a shared one.
 
+**A window whose day is no longer over is taken down** — a new day began, the
+limit was switched off, or its time was moved later.
+
+**Once the hour has come, the window is the daily limit's only voice.** The
+two thresholds do not take turns: from the end of the working day on, the
+"limit reached" message is not shown at all — not while the window is up, not
+while it is put off, not while it waits for a free screen. A limit message that
+happens to be up at that moment gives way to the window.
+
 The postponement is wall-clock, not activity: ten minutes away from the keyboard
-still ends in ten minutes, and the window is waiting when you sit back down. A
-new working day (a reboot, or the long absence rule) forgets it.
+still ends in ten minutes, and the window is waiting when you sit back down —
+however little you typed meanwhile. It survives a rebuild of the widget (see
+the persistence above). A new working day (a reboot, the night rule, or
+*Start a new day*) forgets it.
 
 ## Pausing the timers
 
@@ -278,6 +359,8 @@ anyway.
   alone covers a call — pause the timers here, or switch Caffeine on there.
 - **Resume**, which also shows how much of the pause is left. Resuming hands the
   screen back at the same moment.
+- **Start a new day**, always last, below a separator — see [Resetting the
+  daily counter](#resetting-the-daily-counter).
 
 **Anything keeping the session awake** silences the timers for as long as it
 lasts — a screen-share inhibitor, a media player, and in particular the panel's
@@ -324,8 +407,8 @@ Widget-wide, next to the unchanged graph width, tooltip on/off and tooltip
 template (`{micro}`, `{rest}`, `{daily}`):
 
 - **End the day after** — hours away from the keyboard that reset the daily
-  counter, default 6 h, 0 to disable. Switching the computer on always starts a
-  new day.
+  counter, default 6 h, 0 to disable; brief touches in between do not break
+  it. Switching the computer on always starts a new day.
 - **Warning position** — which of the six anchors the advance warning starts on,
   default **top right**. It still steps aside once per showing and can still be
   dragged.
@@ -349,4 +432,4 @@ oversight: do not "fix" it.
 
 ---
 
-Back to the [user guide](index.md) · [widgets catalog](widgets.md).
+Back to the [user guide](user-guide.md) · [widgets catalog](widgets.md).

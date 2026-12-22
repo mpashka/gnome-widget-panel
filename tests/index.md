@@ -1,136 +1,35 @@
-# Tests index
+# Tests
 
-`@tag:mechanism`
+Two test layers: the gi-free unit tests in this directory (`*.test.mjs`, run by
+Node's own test runner) and the GNOME Shell suites in the subdirectories below.
+Back to the [repository index](../index.md).
 
-Two test layers:
-
-- **Unit tests** (this directory, `*.test.mjs`) — the panel's **gi-free**
-  pure-logic modules, run with Node's built-in test runner.
-- **UI tests** ([`ui/`](ui/index.md)) — headless GNOME Shell regression tests
-  and feature-debug tooling; see [`../docs/testing/ui-testing.md`](../docs/testing/ui-testing.md).
-
-## Running
-
-```bash
-npm test           # unit: `npm run build` first, then `node --test tests/*.test.mjs`
-npm run test:ui    # UI regression suite (needs a GNOME 50 host; ~2-3 min)
-npm run test:prefs # every widget's settings page opens and survives clicking
-```
-
-Tests import the compiled output from `../extension/` (a build artifact), so the
-`pretest` build step is required; `npm test` does it automatically.
-
-## Files
-
-- `tooltipTemplate.test.mjs` — `renderTemplate` from
-  [`../extension-src/tooltipTemplate.ts`](../extension-src/tooltipTemplate.ts):
-  token substitution, literal Pango-escaping, `\n` handling, unknown/empty tokens.
-- `widgetConfig.test.mjs` — `parseWidgetConfig`/`serializeWidgetConfig`/
-  `widgetInstanceKey` from
-  [`../extension-src/widgetConfig.ts`](../extension-src/widgetConfig.ts): schema
-  validation, `enabled`/`options` normalization, error cases, round-trip, and the
-  instance signature the panel reuses widget actors by (option order is
-  spelling, array order is meaning).
-- `colorUtils.test.mjs` — `hexToRgb`/`toNumber`/`nowSeconds` from
-  [`../extension-src/colorUtils.ts`](../extension-src/colorUtils.ts): valid and
-  invalid hex colours, numeric coercion/fallback, integer timestamp.
-- `version.test.mjs` — `RELEASE_CHANNEL`/`formatVersionLabel` from
-  [`../extension-src/version.ts`](../extension-src/version.ts): channel badge
-  formatting, stable (empty-channel) case, default channel, empty-version
-  fallback (`@tag:versioning`).
-- `buildStamp.test.mjs` — `parseBuildStamp`/`formatBuildId` from
-  [`../extension-src/buildStamp.ts`](../extension-src/buildStamp.ts): validating
-  the untrusted stamp file, stamps from older builds and from outside a
-  checkout, and the `commit[-dirty]` identity the handle menu shows
-  (`@tag:build-stamp`).
-- `versionState.test.mjs` — `evaluateVersionState` from
-  [`../extension-src/plugins/version-status/versionState.ts`](../extension-src/plugins/version-status/versionState.ts):
-  the three verdicts (running the installed build, relogin pending, no stamp),
-  whether each one is on screen, and the tooltip each one carries
-  (`@tag:widget-version-status`).
-- `claudeStatusLine.test.mjs` — `normalizeClaudeStatusLine`/`claudePromptRequest`
-  from
-  [`../extension-src/plugins/ai-agent-usage/claudeStatusLine.ts`](../extension-src/plugins/ai-agent-usage/claudeStatusLine.ts):
-  token/context/rate-limit mapping (including the null-`current_usage` and
-  missing-`rate_limits` cases) and `UserPromptSubmit` → request-marker
-  extraction (`@tag:widget-ai-agent-usage`, issue #6).
-- `statusLineText.test.mjs` — `formatClaudeStatusLine` from
-  [`../extension-src/plugins/ai-agent-usage/statusLineText.ts`](../extension-src/plugins/ai-agent-usage/statusLineText.ts):
-  the Codex-shaped line (model, `~`-abbreviated directory, context, both
-  windows), rate limits shown as remaining, omitted rather than zeroed segments,
-  the delivery lamp, and that `FORMAT_STATUS_LINE_FN` — the source embedded into
-  the generated hook — still runs with no module scope around it
-  (`@tag:widget-ai-agent-usage`).
-- `clockMarkup.test.mjs` — `hasMarkup`/`stripMarkup` from
-  [`../extension-src/plugins/clock/clockMarkup.ts`](../extension-src/plugins/clock/clockMarkup.ts):
-  which formatted times count as markup (a literal `&` or `<` does not), which
-  tags belong to the supported subset, and salvaging the time from markup Pango
-  rejects (`@tag:widget-clock`).
-- `breakTimerState.test.mjs` — the gi-free break-timer rules from
-  [`../extension-src/plugins/break-timer/breakTimerState.ts`](../extension-src/plugins/break-timer/breakTimerState.ts):
-  defaults and normalization, activity accumulation, idle-based resets (a longer
-  break resets the shorter timers), the daily counter's boot/long-absence rules,
-  the reminder state machine (warning → break screen → reset, suppressed →
-  message + retry), postpone/skip, the silence rules (a manual pause or a
-  session inhibitor stops the reminders while the counters keep running, and the
-  owed break arrives the moment the silence ends), the pause fraction the paused
-  widget draws (including the full bar a pre-`pausedFrom` state file gets), the
-  configurable pause lengths, the end-of-the-working-day threshold (when the day
-  is over, the bar filling from the first activity of the day, the reminder it
-  raises with hours left on the counter, and a new day clearing the old start),
-  and what a restart restores (`@tag:widget-break-timer`).
-- `duration.test.mjs` — `formatDuration`/`formatClock`/`durationStep`/
-  `stepDuration` from
-  [`../extension-src/duration.ts`](../extension-src/duration.ts): how a duration
-  is counted down (`M:SS`, `H:MM:SS`) versus how it is *edited* (`30 s`,
-  `45 min`, `1:30`), the step ladder that follows the value, snapping to a
-  multiple of the current step, and the range being enforced
-  (`@tag:prefs-duration`).
-- `panelRotation.test.mjs` — the gi-free panel-widget geometry from
-  [`../extension-src/panelRotation.ts`](../extension-src/panelRotation.ts): the
-  drawing box a widget gets for a surface (taken from the **surface**, not from
-  the size it asked for — the regression that clipped the break timer's daily
-  bar to one pixel in a vertical strip) and the corners the left/right rotation
-  maps that box onto (`@tag:ui`).
-- `props.test.mjs` — `definedProps` from
-  [`../extension-src/props.ts`](../extension-src/props.ts): drops `undefined`-valued
-  keys from a GObject initializer (regression for the cpu-load-monitor settings
-  page failing to open on `tooltip_text: undefined`), keeps `null`/falsy values.
-- `appWindowEntries.test.mjs` — the gi-free app-windows rules from
-  [`../extension-src/plugins/app-windows/appWindowEntries.ts`](../extension-src/plugins/app-windows/appWindowEntries.ts):
-  option defaults, clamping and lenient parsing, most-recently-used vs title
-  order with the focused window always leading (and never dropped by the limit),
-  title collapsing/`Untitled window`, the row limit and its "N more" remainder,
-  the other-workspaces filter, and the tooltip fragments (singular/plural count,
-  the empty-state wording and the Pango escaping that stops a window title from
-  injecting markup) (`@tag:widget-app-windows`).
-- `appSearch.test.mjs` — the gi-free applications-menu search rules from
-  [`../extension-src/plugins/gnome-menu/appSearch.ts`](../extension-src/plugins/gnome-menu/appSearch.ts):
-  text folding (case, accents, `ё`), the term list built from an application's
-  names, finding an application by its translated **and** untranslated name (plus
-  executable and desktop id), every query word having to match in any order, the
-  ranking (shown name over keyword, prefix over substring, alphabetical ties) and
-  the result cap (`@tag:widget-gnome-menu`).
-- `hookScriptText.test.mjs` — `hookScriptText`/`eventHookScriptText` from
-  [`../extension-src/plugins/ai-agent-usage/hookScriptText.ts`](../extension-src/plugins/ai-agent-usage/hookScriptText.ts):
-  both hooks ask for gjs module mode, owning the slot renders the whole line, the
-  segment shape prints the lamp and nothing else, both shapes still deliver the
-  payload, and the event hook stays mute.
-- `hookStdin.test.mjs` — `READ_STDIN_FN` from
-  [`../extension-src/plugins/ai-agent-usage/hookStdin.ts`](../extension-src/plugins/ai-agent-usage/hookStdin.ts):
-  the generated Claude hook reads fd 0 as a Unix stream (Claude passes hook input
-  on a socket), not `file_get_contents('/dev/stdin')` which reads a socket empty.
-
-## Directories
-
-- [`ui/`](ui/index.md) — headless GNOME Shell UI test harness, regression tests
-  (`t-*.sh`) and the feature-debug stub.
-- [`prefs/`](prefs/index.md) — the preferences process: builds and clicks
-  through every widget's settings page, catching the `undefined`-in-initializer
-  class that makes a settings button silently do nothing.
-
-## Adding tests
-
-Prefer extracting pure logic into a gi-free module (like `tooltipTemplate.ts` and
-`widgetConfig.ts`) and testing it here, rather than trying to load Shell-only
-code. Back to [repository index](../index.md) and [`../AGENTS.md`](../AGENTS.md).
+- [`README.md`](README.md) — the two layers, how to run each suite, the annotated list of unit tests and how to add one
+- [`tooltipTemplate.test.mjs`](tooltipTemplate.test.mjs) — `renderTemplate`: token substitution, Pango-escaping, `\n` handling, unknown and empty tokens
+- [`presets.test.mjs`](presets.test.mjs) — the gi-free preset operations: parsing, switching storing the slot being left, create/rename/remove
+- [`widgetConfig.test.mjs`](widgetConfig.test.mjs) — widget config parse/serialize: schema validation, `enabled`/`options` normalization, errors, round-trip, the actor-reuse signature
+- [`screenKeyboard.test.mjs`](screenKeyboard.test.mjs) — both Serbian alphabets, shared key positions, capitals, the `script` option, placement clamped to the screen
+- [`colorUtils.test.mjs`](colorUtils.test.mjs) — `hexToRgb`/`toNumber`/`nowSeconds`: valid and invalid hex colours, numeric coercion and fallback, integer timestamp
+- [`version.test.mjs`](version.test.mjs) — `RELEASE_CHANNEL`/`formatVersionLabel`: channel badge formatting, the stable and default channels, empty-version fallback
+- [`buildStamp.test.mjs`](buildStamp.test.mjs) — validating the untrusted build stamp, stamps from older builds and from outside a checkout, the `commit[-dirty]` identity
+- [`versionState.test.mjs`](versionState.test.mjs) — `evaluateVersionState`: the three verdicts, whether each one is on screen, the tooltip each one carries
+- [`claudeStatusLine.test.mjs`](claudeStatusLine.test.mjs) — Claude status-line mapping of tokens, context and rate limits, and `UserPromptSubmit` → request-marker extraction
+- [`statusLineText.test.mjs`](statusLineText.test.mjs) — `formatClaudeStatusLine`: the Codex-shaped line, remaining rate limits, omitted segments, the delivery lamp, the scope-free embedded source
+- [`clockMarkup.test.mjs`](clockMarkup.test.mjs) — `hasMarkup`/`stripMarkup`: which times count as markup, the supported tag subset, salvaging a time Pango rejects
+- [`breakTimerState.test.mjs`](breakTimerState.test.mjs) — the gi-free break-timer rules: counters and idle resets, the daily counter, reminders, silence, pauses, the end of the working day
+- [`duration.test.mjs`](duration.test.mjs) — how a duration is counted down versus edited, the step ladder following the value, snapping to the step, the enforced range
+- [`panelRotation.test.mjs`](panelRotation.test.mjs) — the drawing box a widget gets from its surface and the corners the left/right rotation maps that box onto
+- [`props.test.mjs`](props.test.mjs) — `definedProps` drops `undefined`-valued keys from a GObject initializer and keeps `null` and other falsy values
+- [`appWindowEntries.test.mjs`](appWindowEntries.test.mjs) — app-windows option defaults, window ordering with the focused one leading, the row limit and remainder, the tooltip fragments
+- [`appSearch.test.mjs`](appSearch.test.mjs) — applications-menu search: text folding, the term list, translated and untranslated names, every word matching, ranking, the result cap
+- [`hookScriptText.test.mjs`](hookScriptText.test.mjs) — both generated AI hooks: gjs module mode, the whole-line and segment shapes, payload delivery, the mute event hook
+- [`statusLineSlot.test.mjs`](statusLineSlot.test.mjs) — `evaluateSlot`/`planSlotWrites`: every status-line slot state and which files each state may write
+- [`slotAlert.test.mjs`](slotAlert.test.mjs) — `claudeSlotAlert`: the three slot states the panel refuses to write in say what was found and why Claude usage is missing, the rest say nothing
+- [`alerts.test.mjs`](alerts.test.mjs) — `AlertRegistry`/`summarizeAlerts`: no alert means no mark, an error outranks a warning, a producer replaces its own alert, an unchanged verdict wakes no watcher
+- [`hookStdin.test.mjs`](hookStdin.test.mjs) — `READ_STDIN_FN`: the generated Claude hook reads fd 0 as a Unix stream, not `/dev/stdin` which reads a socket empty
+- [`clickModifiers.test.mjs`](clickModifiers.test.mjs) — `clickModifiers` strips lock modifiers and button masks so a plain click reads as 0, keeping Shift and Ctrl (issue #3)
+- [`pulseOpacity.test.mjs`](pulseOpacity.test.mjs) — the attention-pulse opacity curve: full to dim and back, symmetry, monotonic steps, a hard blink, the opacity range
+- [`sniPixmap.test.mjs`](sniPixmap.test.mjs) — the StatusNotifierItem helpers of app-notifications: watcher entries, the status-area role, which icon an item shows, the pixmap size and theme file picked, the tooltip
+- [`packaging.test.mjs`](packaging.test.mjs) — what the built tree must look like for extensions.gnome.org: no documentation, no tooling comments, `LICENSE` present, only documented `metadata.json` keys, the standalone-GJS marker
+- [`ui/`](ui/index.md) — headless GNOME Shell UI test harness, the regression tests (`t-*.sh`) and the feature-debug stub
+- [`prefs/`](prefs/index.md) — the preferences process: builds and clicks through every widget's settings page

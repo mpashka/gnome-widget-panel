@@ -85,7 +85,6 @@ export const DateButton = GObject.registerClass(
                     ? options.format
                     : DEFAULT_FORMAT;
 
-            // START CODE VERTICAL
             this.orientStr = shellVersion > 47 ? 'orientation' : 'vertical';
 
             this._parent.bind_property_full(
@@ -109,13 +108,11 @@ export const DateButton = GObject.registerClass(
                 if (this.mapped) {
                     DATEMENU.menu.sourceActor = this;
                     DATEMENU.menu._arrowAlignment = 0.5;
-                    // START CODE VERTICAL
                     if (this[this.orientStr])
                         DATEMENU.menu._boxPointer._userArrowSide = St.Side.LEFT;
                 } else {
                     DATEMENU.menu.sourceActor = DATESOURCEACTOR;
                     DATEMENU.menu._arrowAlignment = DATEARROWALIGNMENT;
-                    // START CODE VERTICAL
                     DATEMENU.menu._boxPointer._userArrowSide = St.Side.TOP;
                 }
             });
@@ -162,13 +159,13 @@ export const DateButton = GObject.registerClass(
                 'icon-name',
                 this._noteIcon,
                 'icon-name',
-                GObject.Binding.CREATE_SYNC
+                GObject.BindingFlags.SYNC_CREATE
             );
             this._noteConId2 = DATEMENU._indicator.bind_property(
                 'visible',
                 this._noteIcon,
                 'visible',
-                GObject.Binding.CREATE_SYNC
+                GObject.BindingFlags.SYNC_CREATE
             );
 
             Main.wm.setCustomKeybindingHandler(

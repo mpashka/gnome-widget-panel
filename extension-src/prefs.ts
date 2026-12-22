@@ -20,6 +20,7 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 
 import {addAiCollectorGroup} from './prefsAiCollector.js';
 import {loadWidgetConfig, saveWidgetConfig} from './configStore.js';
+import {addPresetGroup} from './prefsPresets.js';
 import {DESCRIPTORS_BY_ID, PLUGIN_DESCRIPTORS} from './plugins/registry.js';
 import * as SystemInfo from './systemInfo.js';
 import {RELEASE_CHANNEL} from './version.js';
@@ -73,10 +74,10 @@ const MAIN_PANEL_MODES = [
     },
 ];
 
-// Auto-position presets offered in the position group. The first entry keeps
-// the exact dragged position (no snapping); the rest mirror the six presets the
+// Snap positions offered in the position group. The first entry keeps
+// the exact dragged position (no snapping); the rest mirror the six positions the
 // old control-button menu had. Each value is an `aligned` bitfield.
-const ALIGN_PRESETS = [
+const SNAP_POSITIONS = [
     {label: 'Floating (keep position)', value: Alignment.NONE},
     {label: 'Top - Start', value: Alignment.TOP | Alignment.LEFT},
     {label: 'Top - Center', value: Alignment.TOP | Alignment.CENTER},
@@ -85,10 +86,6 @@ const ALIGN_PRESETS = [
     {label: 'Bottom - Center', value: Alignment.BOTTOM | Alignment.CENTER},
     {label: 'Bottom - End', value: Alignment.BOTTOM | Alignment.RIGHT},
 ];
-
-function logPanelSettingWrite(key, value) {
-    log(`widget-panel prefs: setting ${key} -> ${value}`);
-}
 
 export default class WidgetPanelPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -105,6 +102,8 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
             icon_name: 'view-grid-symbolic',
         });
         window.add(page);
+
+        addPresetGroup(page, window, settings);
 
         const configuredGroup = new Adw.PreferencesGroup({
             title: 'Panel widgets',
@@ -133,6 +132,17 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
             this._openAddWidgetSubpage(window, state, rebuild)
         );
         rebuild();
+
+        // A preset switched from the panel's menu rewrites `widgets` under an
+        // open window; the list must follow, but not rebuild on its own writes.
+        const widgetsChangedId = settings.connect('changed::widgets', () => {
+            const config = loadWidgetConfig(settings);
+            if (JSON.stringify(config) === JSON.stringify(state.config))
+                return;
+            state.config = config;
+            rebuild();
+        });
+        page.connect('destroy', () => settings.disconnect(widgetsChangedId));
 
         this._addPanelGroups(page);
         this._addMainPanelGroup(page, window);
@@ -311,7 +321,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const nick = MAIN_PANEL_MODES[index].nick;
             if (settings.get_string('main-panel') !== nick) {
-                logPanelSettingWrite('main-panel', nick);
                 settings.set_string('main-panel', nick);
             }
         });
@@ -544,7 +553,7 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
     }
 
     // Panel-level settings that used to live in the control button context menu
-    // (auto-position preset + orientation). They are stored in the panel
+    // (snap position + orientation). They are stored in the panel
     // GSettings and applied live by FloatingMiniPanel. Folded into the single
     // preferences page.
     _addPanelGroups(page) {
@@ -561,8 +570,8 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
         page.add(layoutGroup);
 
         const model = new Gtk.StringList();
-        for (const preset of ALIGN_PRESETS)
-            model.append(preset.label);
+        for (const position of SNAP_POSITIONS)
+            model.append(position.label);
 
         const alignedRow = new Adw.ComboRow({
             title: 'Position',
@@ -572,12 +581,12 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
 
         const syncSelected = () => {
             const current = settings.get_int('aligned');
-            const index = ALIGN_PRESETS.findIndex(
-                (preset) => preset.value === current
+            const index = SNAP_POSITIONS.findIndex(
+                (position) => position.value === current
             );
-            // `aligned === 0` matches the Floating preset (first entry).
+            // `aligned === 0` matches the Floating entry (first one).
             // Gtk.INVALID_LIST_POSITION when the stored value is some other
-            // custom drag position that matches no preset; leave it unselected.
+            // custom drag position that matches no snap position; leave it unselected.
             alignedRow.selected =
                 index >= 0 ? index : Gtk.INVALID_LIST_POSITION;
         };
@@ -585,11 +594,10 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
 
         alignedRow.connect('notify::selected', () => {
             const index = alignedRow.selected;
-            if (index < 0 || index >= ALIGN_PRESETS.length)
+            if (index < 0 || index >= SNAP_POSITIONS.length)
                 return;
-            const value = ALIGN_PRESETS[index].value;
+            const value = SNAP_POSITIONS[index].value;
             if (settings.get_int('aligned') !== value) {
-                logPanelSettingWrite('aligned', value);
                 settings.set_int('aligned', value);
             }
         });
@@ -655,7 +663,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const nick = ORIENTATION_NICKS[index];
             if (settings.get_string('orientation') !== nick) {
-                logPanelSettingWrite('orientation', nick);
                 settings.set_string('orientation', nick);
             }
         });
@@ -697,7 +704,6 @@ export default class WidgetPanelPreferences extends ExtensionPreferences {
                 return;
             const value = Math.round(paddingRow.value);
             if (settings.get_int('content-padding') !== value) {
-                logPanelSettingWrite('content-padding', value);
                 settings.set_int('content-padding', value);
             }
         });

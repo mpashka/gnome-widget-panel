@@ -1,4 +1,4 @@
-#!/usr/bin/env gjs
+#!@GJS@ -m
 // @tag:widget-ai-agent-usage
 //
 // A standalone GJS program, NOT a module of the extension: aiAgentUsageGraph.ts
@@ -6,6 +6,11 @@
 // that inside the shell). Hence the `.gjs` suffix — it is copied into the built
 // tree verbatim, is imported by nobody, and EGO's checker rightly expects every
 // shipped `.js` to be reachable from extension.js or prefs.js (EGO-P-007).
+//
+// The `#!@GJS@ -m` first line is the marker the EGO review guidelines ask a
+// standalone GJS script to carry; it is never executed (the file ships
+// non-executable and the parent spawns `gjs -m <path>`), so leave it literal
+// rather than "fixing" it into `#!/usr/bin/env gjs`.
 'use strict';
 
 import Gio from 'gi://Gio';

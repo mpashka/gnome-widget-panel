@@ -99,6 +99,21 @@ def link_dev_target():
 # --- build -----------------------------------------------------------------
 
 
+TOOLING_COMMENT_RE = re.compile(r"^[ \t]*//[ \t]*@(?:ts-nocheck|tag:).*\r?\n", re.M)
+
+
+def strip_tooling_comments(text):
+    """Drop `// @ts-nocheck` and `// @tag:<slug>` from a generated file.
+
+    Both address this repository's own tooling — the compiler and the
+    llm-wiki-tags grep — and say nothing to a person reading the extension. Left
+    in, they are the first line of nearly every shipped file: a machine-readable
+    token where a reader expects prose, which is what EGO rejects submissions
+    over ("comments serving as LLM prompts"). extension-src/ keeps them.
+    """
+    return TOOLING_COMMENT_RE.sub("", text)
+
+
 def build():
     """Regenerate extension/ from extension-src/: assets, then TypeScript."""
     if not SRC.is_dir():
@@ -108,16 +123,25 @@ def build():
         fail("Missing node_modules/.bin/tsc. Run npm install first.")
 
     # extension/ is a build artifact: recreate it, so a deleted source file can
-    # never survive as a stale generated one.
+    # never survive as a stale generated one. The per-directory `README.md` and
+    # `index.md` pages stay behind: they address agents and reviewers of the
+    # repository, the extension never reads one, and shipping 150 KB of them is
+    # the "unnecessary data" EGO rejects submissions for.
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(SRC, OUT, ignore=shutil.ignore_patterns("*.ts"))
+    shutil.copytree(SRC, OUT, ignore=shutil.ignore_patterns("*.ts", "*.md"))
+
+    # The GPL notice travels with the code it covers: five shipped files carry
+    # the Floating Mini Panel copyright header and point at "a copy of the GNU
+    # General Public License along with this program".
+    shutil.copy2(ROOT / "LICENSE", OUT / "LICENSE")
 
     run(tsc, "-p", ROOT / "tsconfig.json")
 
     for path in OUT.rglob("*"):
-        if path.suffix in {".js", ".gjs", ".json", ".md", ".css", ".xml"} and path.is_file():
+        if path.suffix in {".js", ".gjs", ".json", ".css", ".xml"} and path.is_file():
             text = path.read_text()
             stripped = re.sub(r"[ \t]+$", "", text, flags=re.M)
+            stripped = strip_tooling_comments(stripped)
             if stripped != text:
                 path.write_text(stripped)
 

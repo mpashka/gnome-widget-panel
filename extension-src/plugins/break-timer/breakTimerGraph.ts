@@ -18,6 +18,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {clearOnDestroy} from '../../actorRelease.js';
 import {hexToRgb, nowSeconds, toNumber} from '../../colorUtils.js';
 import {formatClock, formatDuration} from '../../duration.js';
 import {
@@ -31,9 +32,10 @@ import {renderTemplate} from '../../tooltipTemplate.js';
 import {applyRotation, drawingBox} from '../../panelRotation.js';
 import {BreakReminderUi} from './breakTimerReminder.js';
 import {
-    DEFAULT_DAILY_IDLE_RESET_HOURS,
+    normalizeNight,
     advance,
     createState,
+    dayAnchor,
     dayEndFraction,
     dayEndRemainingSeconds,
     isDayOver,
@@ -49,10 +51,12 @@ import {
     overtimeSeconds,
     postponeDayEnd,
     postponeReminder,
+    restoreDay,
     restoreElapsed,
     resumeReminders,
     serializeState,
     skipReminder,
+    startNewDay,
 } from './breakTimerState.js';
 import {loadStoredState, readBootId, saveStoredState} from './breakTimerStore.js';
 
@@ -83,6 +87,15 @@ const INHIBIT_REFRESH_SECONDS = 10;
 const PAUSE_APP_ID = 'gnome-widget-panel';
 const PAUSE_REASON = 'Break timer paused: keep the screen awake meanwhile';
 
+// Why a working day started over, as the journal line says it. One line a day
+// at most, and the only trace of a reset that happened while nobody watched.
+const DAY_RESET_LOG = {
+    night: 'a night\'s sleep between the night hours',
+    boot: 'the computer was switched on',
+    manual: '"Start a new day" from the menu',
+    break: 'idle for the daily timer\'s own break length',
+};
+
 // Bar opacity while the reminders are silent (paused or something keeps the
 // session awake): the counters still run, so the bars stay — dimmed.
 const SILENT_BAR_ALPHA = 0.3;
@@ -112,9 +125,7 @@ export const BreakTimerGraph = GObject.registerClass(
             this._rotateDir = 'right';
 
             this._timers = normalizeTimers(options.timers);
-            this._dailyIdleResetSeconds = Math.max(0, Math.round(
-                toNumber(options.dailyResetHours, DEFAULT_DAILY_IDLE_RESET_HOURS) * 3600
-            ));
+            this._night = normalizeNight(options);
             this._pauseMinutes = normalizePauseMinutes(options.pauseMinutes);
             this._dayEnd = normalizeDayEnd(options);
             this._messageAnchor = normalizeAnchor(options.messageAnchor);
@@ -123,7 +134,6 @@ export const BreakTimerGraph = GObject.registerClass(
                 ? options.template
                 : DEFAULT_TOOLTIP_TEMPLATE;
 
-            this._state = createState();
             this._reminderUi = null;
             this._menu = null;
             this._destroyed = false;
@@ -131,6 +141,9 @@ export const BreakTimerGraph = GObject.registerClass(
             // Reminders silenced right now, by the manual pause or by something
             // holding the session awake. Drawn dimmed, reported in the tooltip.
             this._silent = false;
+            // What the last paint actually drew (_paintSignature); the tick
+            // repaints only when that would come out different.
+            this._paintedSignature = null;
             this._inhibited = false;
             this._inhibitPending = false;
             this._inhibitCheckedAt = 0;
@@ -141,6 +154,11 @@ export const BreakTimerGraph = GObject.registerClass(
                 onChanged: () => this.queue_repaint(),
             });
             this._persistedAt = nowSeconds();
+            // Wall-clock second of the last tick, to see a suspend in between.
+            this._tickedAt = 0;
+            // The last local dates _localDay() worked out.
+            this._localDays = [];
+            this._nightWindow = null;
             this._bootId = null;
 
             // Capability check: Meta.IdleMonitor may be unavailable in some Shell
@@ -160,12 +178,20 @@ export const BreakTimerGraph = GObject.registerClass(
                 this._idleMonitor = null;
                 this._idleCapable = false;
             }
+            this._state = createState(this._readIdleMs() / 1000);
 
             this._tooltip = new St.Label({
                 style_class: 'dash-label',
                 visible: false,
             });
             Main.uiGroup.add_child(this._tooltip);
+            // The tooltip hangs off uiGroup, not off this widget, so a session
+            // exit can dispose it first; then _release() would reach for an
+            // object that is already gone. The same holds for the menu and for
+            // the reminder's own chrome.
+            clearOnDestroy(this._tooltip, () => {
+                this._tooltip = null;
+            });
             this._repaintId = this.connect('repaint', () => this._draw());
             this._hoverId = this.connect('notify::hover', () => this._onHoverChanged());
             this._pressId = this.connect(
@@ -176,37 +202,117 @@ export const BreakTimerGraph = GObject.registerClass(
                 GLib.PRIORITY_DEFAULT,
                 TICK_INTERVAL_SECONDS,
                 () => {
+                    // Unreachable by design — _release() removes the source
+                    // before anything else — and kept so that no reordering of
+                    // _release() can let a tick reach a released widget.
+                    if (this._destroyed) {
+                        this._timeoutId = null;
+                        return GLib.SOURCE_REMOVE;
+                    }
                     this._tick();
                     return GLib.SOURCE_CONTINUE;
                 }
             );
+            // The host calls destroy(), but the Shell can also dispose the actor
+            // from C — at session exit, or with a parent — and a JS override is
+            // not reached that way, while the signal is: without this the tick
+            // outlived the actor at logout (gwp-344). _release() is idempotent,
+            // so the signal super.destroy() emits does nothing twice.
+            this.connect('destroy', () => this._release());
             this._restore();
         }
 
         // The epoch second of the "stop working" time for the working day that
-        // is currently running. Anchored to the day work BEGAN on, not to today:
-        // past midnight the deadline that matters is still the one of the day
-        // one sat down on, which is by then in the past — as it should be.
+        // is currently running — see dayAnchor() for which day that is.
         _dayEndAt() {
-            if (!this._dayEnd.enabled)
-                return 0;
-            const anchor = this._state.dayStartedAt > 0
-                ? this._state.dayStartedAt
-                : nowSeconds();
+            return this._dayEndOn(dayAnchor(this._state, nowSeconds()));
+        }
+
+        // The "stop working" time on the local date of `anchor`; 0 when off.
+        _dayEndOn(anchor) {
+            return this._localDay(anchor)?.dayEndAt ?? 0;
+        }
+
+        // What the rules need of the local calendar to put a new day on
+        // tomorrow: today's "stop working" time and a second (noon) on
+        // tomorrow's date. Both 0 while the limit is off.
+        _calendar(now) {
+            const day = this._localDay(now);
+            return {
+                todayDayEndAt: day?.dayEndAt ?? 0,
+                tomorrowAt: day?.tomorrowAt ?? 0,
+            };
+        }
+
+        // The nights a pause running at `now` could have been slept in: the
+        // latest one whose hour has struck and the one before it (a pause that
+        // began in yesterday's night is judged by yesterday's night, hours after
+        // it closed). Built with GLib.DateTime so the hours stay wall-clock
+        // hours across a daylight-saving change, and kept until `now` leaves the
+        // latest night, so the tick pays nothing for it.
+        _nightAt(now) {
+            const cached = this._nightWindow;
+            if (cached && now >= cached.nights[0].fromAt && now < cached.nextFromAt)
+                return cached.input;
             try {
-                const base = GLib.DateTime.new_from_unix_local(anchor);
-                const target = GLib.DateTime.new_local(
-                    base.get_year(),
-                    base.get_month(),
-                    base.get_day_of_month(),
-                    Math.floor(this._dayEnd.minutes / 60),
-                    this._dayEnd.minutes % 60,
-                    0
-                );
-                return target ? target.to_unix() : 0;
+                const at = (base, minutes) => GLib.DateTime.new_local(
+                    base.get_year(), base.get_month(), base.get_day_of_month(),
+                    Math.floor(minutes / 60), minutes % 60, 0
+                ).to_unix();
+                const {fromMinutes, untilMinutes, sleepSeconds} = this._night;
+                const date = GLib.DateTime.new_from_unix_local(now);
+                const base = now >= at(date, fromMinutes) ? date : date.add_days(-1);
+                const nightOn = day => ({
+                    fromAt: at(day, fromMinutes),
+                    untilAt: at(untilMinutes > fromMinutes ? day : day.add_days(1), untilMinutes),
+                });
+                const nights = [nightOn(base), nightOn(base.add_days(-1))];
+                this._nightWindow = {
+                    nights,
+                    nextFromAt: at(base.add_days(1), fromMinutes),
+                    input: {nights, nightSleepSeconds: sleepSeconds},
+                };
+                return this._nightWindow.input;
+            } catch (error) {
+                logError(error, 'break-timer: could not work out the night');
+                return {nights: [], nightSleepSeconds: 0};
+            }
+        }
+
+
+        // The local date containing `seconds`, as the epoch seconds the rules
+        // need. The tick asks every second; GLib.DateTime is built only when
+        // the date changes (the running day's and today's are kept), so an
+        // idle desktop pays nothing for it (gwp-231). Null while the limit is
+        // off or the date cannot be worked out.
+        _localDay(seconds) {
+            if (!this._dayEnd.enabled)
+                return null;
+            const cached = this._localDays.find(day => seconds >= day.start && seconds < day.end);
+            if (cached)
+                return cached;
+            try {
+                const date = GLib.DateTime.new_from_unix_local(seconds);
+                const next = date.add_days(1);
+                const at = (base, hour, minute) => GLib.DateTime.new_local(
+                    base.get_year(), base.get_month(), base.get_day_of_month(),
+                    hour, minute, 0
+                ).to_unix();
+                const day = {
+                    start: at(date, 0, 0),
+                    end: at(next, 0, 0),
+                    dayEndAt: at(
+                        date,
+                        Math.floor(this._dayEnd.minutes / 60),
+                        this._dayEnd.minutes % 60
+                    ),
+                    tomorrowAt: at(next, 12, 0),
+                };
+                this._localDays = [day, ...this._localDays].slice(0, 2);
+                return day;
             } catch (error) {
                 logError(error, 'break-timer: could not work out the end of the day');
-                return 0;
+                return null;
             }
         }
 
@@ -228,16 +334,27 @@ export const BreakTimerGraph = GObject.registerClass(
         _tick() {
             const idleSeconds = this._readIdleMs() / 1000;
             this._refreshInhibited();
+            const now = nowSeconds();
+            // No tick runs while the machine is suspended; the wall-clock gap
+            // is time away all the same.
+            const sleptSeconds = this._tickedAt > 0
+                ? Math.max(0, now - this._tickedAt - TICK_INTERVAL_SECONDS)
+                : 0;
+            this._tickedAt = now;
             const input = {
                 idleSeconds,
                 tickSeconds: TICK_INTERVAL_SECONDS,
                 canInterrupt: this._canInterrupt(),
                 inhibited: this._inhibited,
-                now: nowSeconds(),
-                dailyIdleResetSeconds: this._dailyIdleResetSeconds,
+                now,
                 dayEndAt: this._dayEndAt(),
+                sleptSeconds,
+                ...this._calendar(now),
+                ...this._nightAt(now),
             };
             this._state = advance(this._state, this._timers, input);
+            if (this._state.dayReset)
+                this._logDayReset(this._state.dayReset);
             // The pause ran out inside advance(): hand the screen back with it,
             // or the keep-awake would outlive the pause that asked for it.
             if (this._pauseInhibitor.held &&
@@ -249,7 +366,7 @@ export const BreakTimerGraph = GObject.registerClass(
 
             if (this.hover)
                 this._updateTooltip();
-            this.queue_repaint();
+            this._queueRepaintIfChanged();
         }
 
         // --- Reminders ------------------------------------------------------
@@ -287,9 +404,24 @@ export const BreakTimerGraph = GObject.registerClass(
             this._syncReminder();
         }
 
+        // The morning the widget could not recognise by itself — a machine left
+        // on overnight and touched too often — or simply a fresh start. Harmless
+        // and immediate: it asks nothing and only zeroes today's counter.
+        _startNewDay() {
+            const now = nowSeconds();
+            this._state = startNewDay(this._state, {now, ...this._calendar(now)});
+            this._logDayReset('manual');
+            this._syncReminder();
+            this.queue_repaint();
+        }
+
+        _logDayReset(reason) {
+            console.log(`break-timer: a new working day — ${DAY_RESET_LOG[reason] ?? reason}`);
+        }
+
         _openPreferences() {
             try {
-                this._parent?.openPreferences?.();
+                this._parent?.openPreferences();
             } catch (error) {
                 logError(error, 'break-timer: could not open the preferences window');
             }
@@ -333,16 +465,12 @@ export const BreakTimerGraph = GObject.registerClass(
         // separate, stronger answer — it silences both stages — and is fed to
         // advance() as `inhibited` rather than mixed in here.
         _canInterrupt() {
-            try {
-                if (Main.sessionMode?.isLocked)
+            if (Main.sessionMode.isLocked)
+                return false;
+            const monitors = Main.layoutManager.monitors.length;
+            for (let index = 0; index < monitors; index++) {
+                if (global.display.get_monitor_in_fullscreen(index))
                     return false;
-                const monitors = Main.layoutManager?.monitors?.length ?? 0;
-                for (let index = 0; index < monitors; index++) {
-                    if (global.display.get_monitor_in_fullscreen(index))
-                        return false;
-                }
-            } catch (error) {
-                // Shell internals moved: assume interrupting is fine.
             }
             return true;
         }
@@ -386,6 +514,9 @@ export const BreakTimerGraph = GObject.registerClass(
             Main.uiGroup.add_child(this._menu.actor);
             Main.panel.menuManager?.addMenu(this._menu);
             this._menu.actor.hide();
+            clearOnDestroy(this._menu.actor, () => {
+                this._menu = null;
+            });
             return this._menu;
         }
 
@@ -396,8 +527,16 @@ export const BreakTimerGraph = GObject.registerClass(
         }
 
         // Rebuilt on every open: what it offers depends on the reminder that is
-        // up and on whether the timers are paused.
+        // up and on whether the timers are paused. "Start a new day" is always
+        // the last row, set apart by a separator: it is about the day, not
+        // about the break or the pause above it.
         _fillMenu(menu) {
+            this._fillReminderItems(menu);
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            this._addMenuItem(menu, 'Start a new day', () => this._startNewDay());
+        }
+
+        _fillReminderItems(menu) {
             menu.removeAll();
             const reminder = this._state.reminder;
             const timer = reminder
@@ -489,11 +628,35 @@ export const BreakTimerGraph = GObject.registerClass(
                 if (this._destroyed)
                     return;
                 this._bootId = bootId;
-                this._state.elapsed = restoreElapsed(stored, this._timers, {
+                const now = nowSeconds();
+                const context = {
                     bootId,
-                    now: nowSeconds(),
-                    dailyIdleResetSeconds: this._dailyIdleResetSeconds,
-                });
+                    now,
+                    ...this._calendar(now),
+                    ...this._nightAt(now),
+                };
+                const day = restoreDay(stored, context);
+                // The ticks before this answer arrived may have started a
+                // day of their own; the stored one, when it goes on, began
+                // earlier and wins.
+                this._state = {
+                    ...this._state,
+                    elapsed: restoreElapsed(stored, this._timers, context),
+                    dayStartedAt: day.dayStartedAt || this._state.dayStartedAt,
+                    dayAnchorAt: day.dayAnchorAt || this._state.dayAnchorAt,
+                    absence: {
+                        ...this._state.absence,
+                        idleSeconds: this._state.absence.idleSeconds + day.absence.idleSeconds,
+                        away: this._state.absence.away || day.absence.away,
+                    },
+                    dayEndSnoozedUntil: Math.max(
+                        day.dayEndSnoozedUntil,
+                        this._state.dayEndSnoozedUntil
+                    ),
+                };
+                if (day.reset)
+                    this._logDayReset(day.reset);
+                this._syncReminder();
                 this.queue_repaint();
             } catch (error) {
                 logError(error, 'break-timer: could not restore the counters');
@@ -643,7 +806,42 @@ export const BreakTimerGraph = GObject.registerClass(
 
         // --- Drawing --------------------------------------------------------
 
+        // Everything the bars show, as one short token: the drawing box, the
+        // silent flag, and per enabled timer whether it is overdue plus its bar
+        // width rounded to whole pixels. Taken from the allocation rather than
+        // the paint-time surface size so that _tick and _draw compute it from
+        // the same numbers.
+        _paintSignature() {
+            const [width] = drawingBox(this._rotated, this.width, this.height);
+            const paused = pauseRemainingSeconds(this._state, nowSeconds());
+            if (paused > 0)
+                return `paused:${paused}`;
+            const bars = this._timers
+                .filter(timer => timer.enabled)
+                .map(timer => {
+                    const overdue = this._isOverdue(timer);
+                    const barWidth = overdue
+                        ? width
+                        : width * this._fractionFor(timer);
+                    return `${overdue ? 'o' : 'n'}${Math.round(barWidth)}`;
+                });
+            return `${this._silent ? 's' : 'a'}|${width}|${bars.join(',')}`;
+        }
+
+        // The tick runs every second because the state has to; the picture does
+        // not change nearly that often. A bar is ~32 px wide for a 10-minute
+        // timer, so one pixel is about 19 s of work — repainting every second
+        // redrew the identical bars nineteen times out of twenty (gwp-231).
+        // Callers that change something this signature does not carry (colours,
+        // orientation, the template) still call queue_repaint directly.
+        _queueRepaintIfChanged() {
+            if (this._paintSignature() === this._paintedSignature)
+                return;
+            this.queue_repaint();
+        }
+
         _draw() {
+            this._paintedSignature = this._paintSignature();
             const context = this.get_context();
             const [sw, sh] = this.get_surface_size();
             const [width, height] = drawingBox(this._rotated, sw, sh);
@@ -782,7 +980,23 @@ export const BreakTimerGraph = GObject.registerClass(
         }
 
         destroy() {
+            this._release();
+            super.destroy();
+        }
+
+        // Everything the widget holds, given up once, whichever way the actor
+        // goes away — destroy() or the 'destroy' signal of a disposal that
+        // started in C.
+        _release() {
+            if (this._destroyed)
+                return;
             this._destroyed = true;
+            // The tick goes first: a source left armed by anything throwing
+            // below would run against an actor already on its way out.
+            if (this._timeoutId) {
+                GLib.Source.remove(this._timeoutId);
+                this._timeoutId = null;
+            }
             this._persist();
             // Before the cancellable is cancelled: the inhibitor releases its
             // cookie through a fresh call, and GDBus short-circuits a call made
@@ -791,10 +1005,6 @@ export const BreakTimerGraph = GObject.registerClass(
             // own cancellable for a reply still in flight.
             this._pauseInhibitor.destroy();
             this._cancellable.cancel();
-            if (this._timeoutId) {
-                GLib.Source.remove(this._timeoutId);
-                this._timeoutId = null;
-            }
             if (this._repaintId) {
                 this.disconnect(this._repaintId);
                 this._repaintId = null;
@@ -819,7 +1029,6 @@ export const BreakTimerGraph = GObject.registerClass(
                 this._tooltip.destroy();
                 this._tooltip = null;
             }
-            super.destroy();
         }
     }
 );

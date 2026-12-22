@@ -32,6 +32,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {clickModifiers} from './clickModifiers.js';
+import {
+    NO_PRESET,
+    activatePreset,
+    loadPresetStore,
+} from './presetStore.js';
 import * as SystemInfo from './systemInfo.js';
 
 const DISPLAY = global.display;
@@ -230,8 +235,9 @@ const CtlActions = GObject.registerClass(
             // right-click ones — alignment lives in the preferences window.
             // While collapsed the drawer is hidden with every other widget, so
             // toggling it would silently change state the user cannot see.
+            // app-notifications is no longer a drawer (gwp-627): no toggle.
             if (state === 0 && !this._parent.isCollapsed())
-                this._parent._indsDrawer?.toggle();
+                this._parent._indsDrawer?.toggle?.();
         }
 
         // Right click
@@ -277,6 +283,15 @@ const CtlActions = GObject.registerClass(
             if (this._timeoutId) {
                 GLib.Source.remove(this._timeoutId);
                 this._timeoutId = null;
+            }
+            // A teardown while the handle is held — a screen lock mid-drag, a
+            // live widget reload — would otherwise leave the modal grab taken,
+            // the handle invisible and the pointer stuck on the move cursor.
+            if (this._grab !== null) {
+                Main.popModal(this._grab);
+                this._grab.dismiss();
+                this._grab = null;
+                setDragCursor('DEFAULT');
             }
             // NB: this is a Clutter.Action, not an actor — it has no
             // `super.destroy()`. Calling it threw "super.destroy is not a
@@ -383,6 +398,9 @@ export const ControlButton = GObject.registerClass(
                 .catch(() => {});
             this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+            this._presetSection = new PopupMenu.PopupMenuSection();
+            this.menu.addMenuItem(this._presetSection);
+
             // Collapse / Expand. Collapsing hides every widget and leaves only
             // this drag handle on screen — its context menu is what brings the
             // panel back, so the action is always reversible from what stays
@@ -445,6 +463,8 @@ export const ControlButton = GObject.registerClass(
                 // panel each time the menu opens so an external change to the
                 // `collapsed` key (gsettings, another session) is reflected.
                 this._syncCollapseLabel();
+                if (this.menu.isOpen)
+                    this._rebuildPresetSection();
                 if (this.has_style_pseudo_class('active')) {
                     this.remove_style_pseudo_class('active');
                 } else {
@@ -453,7 +473,6 @@ export const ControlButton = GObject.registerClass(
                 return GLib.SOURCE_PROPAGATE;
             });
 
-            // START CODE VERTICAL
             // Keep this control button's orientation in sync with the panel so
             // the gestures in CtlActions can read `this[this.orientStr]`, and
             // point the (Settings) menu arrow at the correct side. The former
@@ -495,12 +514,39 @@ export const ControlButton = GObject.registerClass(
             );
         }
 
+        // Read on every open, so a preset created or renamed in preferences
+        // shows up without a reload. Empty while there are no presets: then
+        // "No preset" would be the only, already chosen, entry.
+        _rebuildPresetSection() {
+            this._presetSection.removeAll();
+            const store = loadPresetStore(this._parent._sets);
+            if (store.presets.length === 0)
+                return;
+            const entries = [
+                {id: NO_PRESET, name: 'No preset'},
+                ...store.presets,
+            ];
+            for (const {id, name} of entries) {
+                const item = new MenuItem(name, '', () => {
+                    activatePreset(this._parent._sets, id);
+                });
+                item.setOrnament(
+                    id === store.active
+                        ? PopupMenu.Ornament.DOT
+                        : PopupMenu.Ornament.NO_DOT
+                );
+                this._presetSection.addMenuItem(item);
+            }
+            this._presetSection.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        }
+
+
+
         _doAlign(align) {
             this._parent._sets.set_int('aligned', align);
             this._parent._relocate(false);
         }
 
-        // START CODE VERTICAL
         // Toggle horizontal <-> vertical by writing the single `orientation`
         // enum; the panel's `changed::orientation` handler applies the layout,
         // rotates the graph widgets and relocates. (Going vertical uses the
@@ -519,6 +565,15 @@ export const ControlButton = GObject.registerClass(
             if (this._ctlActions) {
                 this._ctlActions.destroy();
                 this._ctlActions = null;
+            }
+            // Destroying the source actor does not destroy its PopupMenu: the
+            // boxpointer stays in Main.uiGroup, the entry stays in
+            // Main.panel.menuManager and PopupMenuBase keeps its sessionMode
+            // handler. The panel is rebuilt on every unlock, so one unreleased
+            // menu per lock would accumulate for the whole session.
+            if (this.menu) {
+                this.menu.destroy();
+                this.menu = null;
             }
             super.destroy();
         }

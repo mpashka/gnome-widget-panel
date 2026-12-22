@@ -102,20 +102,20 @@ function categoryFor(categoriesString) {
 // application findable under both its Russian and its English name.
 function searchTermsFor(appInfo) {
     const fields = [
-        appInfo.get_display_name?.(),
-        appInfo.get_string?.('Name'),
-        appInfo.get_generic_name?.(),
-        appInfo.get_string?.('GenericName'),
-        appInfo.get_executable?.(),
-        appInfo.get_id?.(),
+        appInfo.get_display_name(),
+        appInfo.get_string('Name'),
+        appInfo.get_generic_name(),
+        appInfo.get_string('GenericName'),
+        appInfo.get_executable(),
+        appInfo.get_id(),
     ];
     try {
-        for (const keyword of appInfo.get_keywords?.() ?? [])
+        for (const keyword of appInfo.get_keywords() ?? [])
             fields.push(keyword);
     } catch (error) {
         logError(error, 'gnome-menu: failed to read application keywords');
     }
-    fields.push(appInfo.get_string?.('Keywords'));
+    fields.push(appInfo.get_string('Keywords'));
     return appSearchTerms(fields);
 }
 
@@ -296,7 +296,7 @@ function toggleFavoriteApp(id) {
 // then finding the same command inside it.
 function desktopActionsFor(appInfo) {
     try {
-        return (appInfo.list_actions?.() ?? []).map(action => ({
+        return (appInfo.list_actions() ?? []).map(action => ({
             action,
             name: appInfo.get_action_name(action),
         }));
@@ -311,7 +311,7 @@ function desktopActionsFor(appInfo) {
 function openInTextEditor(file) {
     const editor = Gio.AppInfo.get_default_for_type('text/plain', false);
     if (!editor) {
-        log('gnome-menu: no text/plain handler installed, cannot edit the entry');
+        console.warn('gnome-menu: no text/plain handler installed, cannot edit the entry');
         return;
     }
     editor.launch([file], null);
@@ -324,8 +324,8 @@ function openInTextEditor(file) {
 // as it is, never overwritten (docs/process/ux.md, rules 5 and 6).
 function editApp(appInfo) {
     try {
-        const id = appInfo?.get_id?.();
-        const source = appInfo?.get_filename?.();
+        const id = appInfo?.get_id();
+        const source = appInfo?.get_filename();
         if (!id || !source)
             return;
 
@@ -351,8 +351,8 @@ function editApp(appInfo) {
 
 const GnomeMenuButton = GObject.registerClass(
     class GnomeMenuButton extends St.Button {
-        _init(options) {
-            super._init({
+        constructor(options) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,

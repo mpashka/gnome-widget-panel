@@ -129,6 +129,10 @@ function checkWidget(descriptor, module, failures) {
 // The panel's own Gio.Settings, from the schema in the built tree — it is not in
 // the system schema source, and this test runs outside the Shell.
 function panelSettings() {
+    // The panel code opens more Gio.Settings of its own on the default backend;
+    // anything but the memory one is the user's live panel.
+    if (GLib.getenv('GSETTINGS_BACKEND') !== 'memory')
+        throw new Error('run through tests/prefs/run.sh: settings must be in memory');
     const source = Gio.SettingsSchemaSource.new_from_directory(
         GLib.canonicalize_filename(`${ROOT}/extension/schemas`, null),
         Gio.SettingsSchemaSource.get_default(),
@@ -165,6 +169,42 @@ async function checkPanelGroups(failures) {
     }
     print(`  AI collector group: built, ${pressed} control(s) pressed`);
     return pressed;
+}
+
+
+// The Preset group: the row for the connected monitors must bind the chosen
+// preset and switch it on. In-memory settings, so nothing of the user's changes.
+async function checkPresetGroup(failures) {
+    const settings = panelSettings();
+    try {
+        const {addPresetGroup} = await import(
+            `file://${GLib.canonicalize_filename(`${ROOT}/extension/prefsPresets.js`, null)}`
+        );
+        const page = new Adw.PreferencesPage();
+        const row = () => [...descendants(page)].find(
+            w => w instanceof Adw.ComboRow && w.title === 'Preset for these monitors');
+        const store = () => JSON.parse(settings.get_string('presets'));
+
+        settings.set_string('monitor-set', 'built-in + LEN X');
+        addPresetGroup(page, {add_toast: () => {}}, settings);
+        if (row())
+            failures.push('Preset group: asks about monitors while there are no presets');
+        [...descendants(page)].find(w => w.title === 'New preset from current')
+            .emit('activated');
+        settings.set_string('presets', JSON.stringify({...store(), active: ''}));
+
+        row().selected = 1;
+        if (store().active !== 'p1' || store().presets[0].monitors[0] !== 'built-in + LEN X')
+            failures.push(`Preset group: choosing did not bind: ${settings.get_string('presets')}`);
+        if (row().selected !== 1)
+            failures.push('Preset group: the rebuilt row does not show the choice');
+        row().selected = 0;
+        if (store().presets[0].monitors.length !== 0)
+            failures.push('Preset group: "Not chosen" did not release the monitors');
+        print('  Preset group: built, a preset chosen for the monitors and released');
+    } catch (error) {
+        failures.push(`Preset group: threw: ${error}\n${error.stack}`);
+    }
 }
 
 
@@ -206,6 +246,7 @@ async function main() {
     }
 
     await checkPanelGroups(failures);
+    await checkPresetGroup(failures);
 
     print(`\n${checked}/${withPrefs.length} widget settings pages checked`);
     if (failures.length > 0) {

@@ -27,20 +27,37 @@ telling you which file to edit would be one more step *and* a research task.
   no setup: it writes session files the panel reads directly.
 - **It worked, then stopped.** Press **Configure** again — that repairs the hook
   — or restart GNOME Shell, which also repairs it.
-- **A red lamp appeared at the end of my Claude status line.** The widget is
-  switched on, the hook has data for it, and nothing accepted it: the widget
-  crashed, its port is taken, or GNOME Shell restarted without it. Press
-  **Configure**, or restart GNOME Shell. Switching the widget off clears the lamp
-  too — with no widget enabled the hook neither sends nor reports.
+- **A green ⚠ appeared at the end of my Claude status line.** AI collection is
+  switched on, the hook has data for it, and nothing accepted it: the extension
+  was disabled or crashed, or GNOME Shell restarted without it. A screen lock is
+  not a cause — collection keeps running behind it. **Nothing is broken and
+  nothing needs fixing** — that is what the green says; only the panel's numbers
+  are missing while it shows. A red ⚠ in that line belongs to something else and
+  does mean "fix me". To clear the green one: press **Configure**, or
+  restart GNOME Shell. Switching AI collection off clears it
+  too — with collection off the hook neither sends nor reports.
 - **Two widgets, one hook each.** The usage graph and the status dot each have
   their own **Configure** button for their own hook; connecting one does not
   connect the other.
-- **I use a custom status line already.** The hook is what Claude's `statusLine`
-  runs, and connecting the widget replaces that setting. What the hook prints is
-  its own line — model, place, task, context percentage and both usage windows —
-  built from Claude's own data, not from anything this extension is doing, so it
-  keeps working when the panel is closed, the widget is off or GNOME Shell is
-  restarting.
+- **I use a custom status line already.** The panel does not replace a
+  `statusLine` it did not write: your line stays as it is. The graph then gets
+  no Claude usage, because that arrives through the status line — and the panel
+  **says so**: an amber ⚠ appears at the end of the panel naming the command it
+  found, the hook it would have run instead, and that it changed nothing. It
+  goes away by itself once the slot stops being somebody else's. To hand the
+  line to the panel, remove your `statusLine` setting and restart GNOME Shell;
+  to keep your line *and* the panel's data, run a dispatcher that composes the
+  line from `~/.claude/status_line.d/` — the panel drops its segment there.
+- **The ⚠ says the segment directory is read by nobody.**
+  `~/.claude/status_line.d/` exists but nothing in the status line runs it — an
+  abandoned experiment, or a dispatcher that was uninstalled. The panel does not
+  drop a segment nobody would read, and reports that instead of claiming
+  success. Remove the directory, or run a dispatcher again.
+- **What the panel's own line shows.** When the panel holds the slot, its hook
+  prints the whole line — model, place, task, context percentage and both usage
+  windows — built from Claude's own data, not from anything this extension is
+  doing, so it keeps working when the panel is closed, the widget is off or
+  GNOME Shell is restarting.
 - **The line names a directory; I want it to name what I am working on.** Write
   `~/.claude/statusline/<session_id>.json` holding `{"place": "…", "task": "…"}`
   from whatever already knows (a task dispatcher, a shell hook, a wrapper script)

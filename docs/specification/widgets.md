@@ -2,11 +2,21 @@
 
 `@tag:widget-ai-agent-usage` `@tag:ai-collector`
 
-Back to the [user guide](index.md). This page says what each widget **is**; for
+Back to the [user guide](user-guide.md). This page says what each widget **is**; for
 what people **do** with it — one page per goal, with the gestures it costs — see
 the [use cases](use-cases/index.md).
 
-Every item on the panel is a **widget**. You add, remove, reorder and configure
+Two things on the panel are **not** widgets and are not in this catalog: the
+drag handle at one end, and the **panel alert mark** at the other — a ⚠ triangle that
+appears only when the extension has something to tell you about itself (amber:
+it did what it safely could and something is missing; red: it cannot do the job
+at all). Hovering it says what and why. It cannot be removed, because a warning
+nobody configured is a warning nobody would get; while there is nothing to warn
+about it takes no space at all. What it reports today: the panel left Claude's
+status line alone because it belongs to somebody else
+([connect Claude](use-cases/ai-agents/connect-claude.md)).
+
+Everything else on the panel is a **widget**. You add, remove, reorder and configure
 them in the preferences UI (`gnome-extensions prefs
 gnome-widget-panel@mpashka.github.com`, or the gear button in the Extensions
 app). Changes apply live.
@@ -147,9 +157,9 @@ widgets are optional — add them from preferences.
 - **Settings:** none.
 
 ### App Notifications — `app-notifications`
-- **Icon:** **dynamic** — shows each running app's own AppIndicator/tray icon.
-- **What it does:** displays application tray/AppIndicator icons in the panel.
-- **Interactions:** each icon keeps its app's own click/menu behaviour.
+- **Icon:** **dynamic** — each running app's own tray icon (StatusNotifierItem / AppIndicator); the attention icon while the app asks for attention.
+- **What it does:** shows the application tray icons in the panel, one button per app, and hides an app that marks itself passive. It reads them itself, so they show whether the GNOME top bar is visible or hidden. Needs the Ubuntu AppIndicators extension (the tray's watcher) enabled; without it nothing is shown.
+- **Interactions:** left click activates the app (opens its window), middle click is the app's secondary action, scrolling is passed to the app, right click opens the app's menu beside the icon. Hover shows the app's tooltip.
 - **Settings:** none.
 
 ### Keyboard Layout — `keyboard-layout`
@@ -218,6 +228,32 @@ quiet hour shows.
 
 ---
 
+## Typing
+
+### Screen keyboard — `screen-keyboard`  *(optional)*
+- **Icon:** `input-keyboard-symbolic`; the button looks pressed while the
+  keyboard is open.
+- **What it does:** opens a floating on-screen keyboard with the **Serbian
+  Cyrillic and Latin** letters, which types into the application you are writing
+  in — without adding a Serbian input source to GNOME. Your physical keyboard
+  keeps working alongside it, so the keyboard is only for the letters it lacks.
+  Both scripts use the phone layout and put their letters on the same keys
+  (`љ`/`q`, `ш`/`š`, `ч`/`č`, `ђ`/`đ`, `ж`/`ž`).
+- **Interactions:** click the button to open or close it. On the keyboard:
+  **⇧** capitalizes the next letter (or hold the physical Shift while clicking);
+  the bottom-left key switches the script and names the one it switches to
+  (`Lat` / `Ћир`); the space bar names the current one; `⌫`, `↵`, `,` and `.`
+  do what they say; the last key hides it. Drag it by the gaps between the keys;
+  it reopens where you left it, in the script you used last.
+- **Limits:** letters reach Wayland applications (GTK, Qt, browsers) whatever
+  your layout is; an X11 application may not receive the Serbian ones. It has no
+  `Escape`: the keyboard never takes the keyboard focus from your text.
+- **Settings:** icon, label, and the script it shows when first opened
+  (Cyrillic by default).
+- **Full behaviour:** [`screen-keyboard`](../../extension-src/plugins/screen-keyboard/README.md).
+
+---
+
 ## Wellbeing & session
 
 ### Caffeine — `caffeine`  *(optional)*
@@ -243,7 +279,8 @@ quiet hour shows.
   `#f03333` when overdue. A disabled timer drops its bar.
 - **What it does:** Workrave-style rest reminders. Three activity-based timers
   (micro / rest / daily) fill as you type and move, and reset when you step away
-  long enough. The daily one can also watch the **clock**: switch on *end of the
+  long enough — idle, locked or suspended. A micro break is not offered when the
+  rest break is only minutes away. The daily one can also watch the **clock**: switch on *end of the
   working day* (21:30 by default) and its bar shows whichever comes first —
   the hours worked, or the hour itself. When one comes due it warns you with a message that never steals
   focus, then dims the screen for the break itself (Postpone / Skip / `Esc`).
@@ -252,10 +289,16 @@ quiet hour shows.
   up — 10 min*, or a longer one from the chevron menu). It never dims the
   screen, because closing your work needs one, and it stays away from a shared
   or fullscreen screen.
-  The counters survive a shell restart.
+  Once that hour has come, the window is all the daily limit says — no second
+  "limit reached" message beside it or after answering it. The daily counter
+  starts over on a new boot or a night's sleep, which brief touches in the night
+  (bursts under 5 minutes) no longer interrupt. The counters, the day's start
+  and tonight's answer survive a shell restart.
 - **Interactions:** hover shows each timer as `name: elapsed/limit`; overdue
   timers say `— break!`. **Right-click** postpones or skips the reminder that is
-  up and pauses the timers for 30 min, 1 h or 1:30 (or resumes them). **A pause
+  up, pauses the timers for 30 min, 1 h or 1:30 (or resumes them), and
+  **starts a new day** — zeroes today's counter when the morning did not do it
+  by itself. **A pause
   also keeps the screen awake** — the meeting a pause covers is exactly when a
   lock screen is unwelcome — and while it lasts the widget shows a **coffee cup
   and one bar** counting the pause down instead of the three timer bars. The
@@ -281,6 +324,17 @@ Listed apart in *Add a widget*, under **Developer widgets**: a tool for working
 on the extension itself rather than a feature of the panel. Never in the default
 configuration.
 
+### Unknown monitors — `unknown-monitors`  *(optional)*
+- **Icon:** `dialog-question-symbolic`, on screen only while presets exist and
+  none is chosen for the connected monitors.
+- **What it does:** reminds you to choose a
+  [preset](use-cases/setup/presets.md) for a new set of monitors.
+- **Interactions:** hover names the monitors; click opens preferences, where
+  **Preset for these monitors** is near the top.
+- **Settings:** what to do when such monitors appear — show the question mark
+  (default) or switch to **No preset**.
+- **Presets:** the widget list belongs to a preset, so add it to each one.
+
 ### Version status — `version-status`  *(developer only)*
 - **Icon:** an amber `software-update-urgent-symbolic` with a `relogin` label
   while the panel on screen is *not* the installed build;
@@ -296,9 +350,9 @@ configuration.
   immediately, and it re-checks by itself every 30 seconds whether or not it is
   on screen.
 - **Settings:** none — the icon and label *are* the state.
-- **Full behaviour:** [`version-status`](../../extension-src/plugins/version-status/index.md).
+- **Full behaviour:** [`version-status`](../../extension-src/plugins/version-status/README.md).
 
 ---
 
-Back to the [user guide](index.md) · developer notes live under
+Back to the [user guide](user-guide.md) · developer notes live under
 [`../index.md`](../index.md).

@@ -42,11 +42,10 @@ const SUFFIX_OPACITY = 140;
 // configured icon name when the app has no desktop entry (a window-backed app).
 function appGicon(app) {
     try {
-        const gicon = app.get_app_info?.()?.get_icon?.();
+        const gicon = app.get_app_info()?.get_icon();
         if (gicon)
             return gicon;
-        if (typeof app.get_icon === 'function')
-            return app.get_icon();
+        return app.get_icon();
     } catch (error) {
         logError(error, 'app-windows: failed to read the application icon');
     }
@@ -108,18 +107,18 @@ function locationSuffix(entry) {
 
 const AppWindowsButton = GObject.registerClass(
     class AppWindowsButton extends St.Button {
-        _init(options) {
-            this._options = parseAppWindowsOptions(options);
-            this._app = null;
-            this._appWindowsId = null;
-            this._windows = [];
-
-            super._init({
+        constructor(options) {
+            super({
                 style_class: 'button ctlBtn',
                 reactive: true,
                 track_hover: true,
                 can_focus: true,
             });
+
+            this._options = parseAppWindowsOptions(options);
+            this._app = null;
+            this._appWindowsId = null;
+            this._windows = [];
 
             this._icon = new St.Icon({
                 icon_name: this._options.icon || DEFAULT_ICON,

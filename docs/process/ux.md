@@ -2,13 +2,12 @@
 
 `@tag:ux`
 
-**The general rules are not here.** They live in
-[`.claude/rules/ux/`](../../.claude/rules/ux/) — an installed copy of the
-[ux-principles](https://github.com/mpashka/home-incubator) convention. Claude
-Code loads them automatically; other agents must read them there. Start with
-[`core.md`](../../.claude/rules/ux/core.md) (any interface) and
-[`desktop.md`](../../.claude/rules/ux/desktop.md) (pointer, keyboard, windows,
-shell), then come back here.
+**The general rules are not here.** They are the **ux-principles** convention,
+maintained outside this repository (agents on the maintainer's machine:
+`~/Projects/github/m_pashka/ai/ux/rules/`, reached through the `ux-design`
+occasion rule) — no copy is kept here, because copies fall behind the canon.
+Its `core.md` covers any interface, `desktop.md` pointer, keyboard, windows and
+shell; read them, then come back here.
 
 This page holds what is **true of this panel and nowhere else**: the rules that
 name its parts, the worked examples with the gestures they cost, and any
@@ -51,11 +50,12 @@ harmless, and it is reversible).
 The panel handle's right-click menu is small on purpose, and it is **not** the
 place to surface a gesture that has no visible route. A menu row costs every
 user who opens the menu a line to read past, forever; so a row is earned in one
-of exactly three ways:
+of exactly four ways:
 
 | Why it is there | Rows | The test it passes |
 | --- | --- | --- |
 | **Needs to be fast**, even if it is not frequent | Collapse / Expand | The panel is suddenly in the way — collapse it and move on. Rarely done, but when it is wanted it is wanted *now*, and a trip to preferences is the wrong shape for it. |
+| **Frequent** | the preset list (only once a preset exists) | Switching between the home and the office panel happens twice a day; [two clicks on the handle](../specification/use-cases/setup/presets.md) instead of a trip to preferences. Creating, renaming and deleting presets is configuration and stays in preferences. |
 | **Convention** | Settings… | Right-click → *Settings* is where every modern interface keeps this. Being where people already look costs one row and saves a search. |
 | **Giving the extension a chance** | build header, Release notes, extensions.gnome.org, Report a bug, Suggest a feature | For someone who installed it to "just try it". The version answers "is my problem already fixed in a newer one" before they write the report; the rest turn a shrug into a report, a request or a rating instead of an uninstall. |
 
@@ -68,7 +68,7 @@ where orientation already lives — and the fix for an undiscoverable gesture is
 Two consequences worth stating:
 
 - **A hidden gesture is not evidence that a menu row is missing.** Ask which of
-  the three tests the action passes. If none, it belongs in preferences, and the
+  the four tests the action passes. If none, it belongs in preferences, and the
   gesture is either kept as a shortcut for whoever learned it, or dropped.
 - **The cheap gestures are a scarce resource.** There are only so many things a
   pointer can do to one handle, so they should go to what needs to be fast, not
@@ -76,7 +76,7 @@ Two consequences worth stating:
 
 ## The case behind "inheriting the top bar's duties"
 
-The general rule is in [`desktop.md`](../../.claude/rules/ux/desktop.md); this
+The general rule is in ux-principles `desktop.md`; this
 is the case that produced it.
 
 This panel offers to hide the GNOME top bar. GNOME shows a **red recording
@@ -90,7 +90,7 @@ recording runs (#33).
 ## The case behind "a warning is shown only while it stands"
 
 The developer widget
-[`version-status`](../../extension-src/plugins/version-status/index.md) says one
+[`version-status`](../../extension-src/plugins/version-status/README.md) says one
 thing: the build on disk is newer than the one this Shell is running, so testing
 what you see is pointless until you log out and back in. Once the two agree it
 has nothing to say, so it takes no panel space at all — the general rule in
@@ -114,12 +114,11 @@ Two, and the second is the expensive one:
 ## Departures from the general rules
 
 None recorded. When one is needed, it goes here with its reason — never by
-editing the installed copy in `.claude/rules/ux/`, which is a copy of a shared
-convention.
+editing the shared convention.
 
 ## Related
 
-- [`.claude/rules/ux/`](../../.claude/rules/ux/) — the general rules this page
+- ux-principles (`core.md`, `desktop.md`) — the general rules this page
   sharpens.
 - [`code-quality.md`](code-quality.md) — the code-side bar for the same changes.
 - [Use cases](../specification/use-cases/index.md) — the goals these rules are

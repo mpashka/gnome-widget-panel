@@ -1,8 +1,13 @@
-#!/usr/bin/env gjs
+#!@GJS@ -m
 // @ts-nocheck
 // @tag:widget-ai-agent-usage
 'use strict';
 
+// The `#!@GJS@ -m` first line is the marker the EGO review guidelines ask a
+// standalone GJS script to carry; it is never executed (the file ships
+// non-executable and the parent spawns `gjs -m <path>`), so leave it literal
+// rather than "fixing" it into `#!/usr/bin/env gjs`.
+//
 // Out-of-process Gemini CLI usage collector. Runs as `gjs -m` (spawned by
 // aiAgentUsageGraph.ts), polls the on-disk Gemini data dir every
 // INTERVAL_SECONDS and streams normalized JSON Lines (provider: 'gemini') to

@@ -130,6 +130,16 @@ export const PLUGIN_DESCRIPTORS: PluginDescriptor[] = [
             import('./caffeine/prefs.js') as Promise<PluginPreferencesModule>,
     },
     {
+        id: 'screen-keyboard',
+        label: 'Screen keyboard',
+        description:
+            'On-screen keyboard with Serbian Cyrillic and Latin letters, for '
+            + 'typing Serbian without adding an input source.',
+        hasPreferences: true,
+        loadPreferences: () =>
+            import('./screen-keyboard/prefs.js') as Promise<PluginPreferencesModule>,
+    },
+    {
         id: 'app-windows',
         label: 'App windows',
         description:
@@ -147,6 +157,16 @@ export const PLUGIN_DESCRIPTORS: PluginDescriptor[] = [
         hasPreferences: true,
         loadPreferences: () =>
             import('./break-timer/prefs.js') as Promise<PluginPreferencesModule>,
+    },
+    {
+        id: 'unknown-monitors',
+        label: 'Unknown monitors',
+        description:
+            'Question mark shown while no preset is chosen for the connected '
+            + 'monitors; click it to choose one.',
+        hasPreferences: true,
+        loadPreferences: () =>
+            import('./unknown-monitors/prefs.js') as Promise<PluginPreferencesModule>,
     },
     {
         id: 'version-status',

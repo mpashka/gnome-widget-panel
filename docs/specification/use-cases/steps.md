@@ -7,7 +7,7 @@ Back to the [use cases](index.md) · [widgets catalog](../widgets.md).
 The pieces that recur **across** areas of the [use-case tree](index.md), each
 owned here once and cited from the case pages by its anchor —
 `[S3](../steps.md#s3)`. Preconditions shared by one area only live in that
-area's `index.md` `## Context` instead.
+area's `README.md` `## Context` instead.
 
 Find every case that uses one:
 

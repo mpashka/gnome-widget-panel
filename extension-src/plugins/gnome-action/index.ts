@@ -41,14 +41,13 @@ function runAction(action) {
             break;
         case 'show-desktop':
             // Plain show-desktop: minimize every minimizable, non-minimized
-            // window. Do not toggle/restore. Guard each window because API
-            // shape (can_minimize/minimized) differs across builds.
+            // window. Do not toggle/restore.
             for (const actor of global.get_window_actors()) {
                 try {
                     const w = actor?.meta_window;
                     if (!w)
                         continue;
-                    if (typeof w.can_minimize === 'function' && !w.can_minimize())
+                    if (!w.can_minimize())
                         continue;
                     if (w.minimized)
                         continue;

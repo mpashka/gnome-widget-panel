@@ -22,7 +22,7 @@ session's manual check starts from what is installed. So end a task with
 
 Because that relogin is easy to postpone and then forget, the state is visible in
 the panel itself: the developer widget
-[`version-status`](../../extension-src/plugins/version-status/index.md) compares
+[`version-status`](../../extension-src/plugins/version-status/README.md) compares
 the `build-stamp.json` that `./gwp build` writes into the tree with the moment
 the running Shell loaded its modules, and shows an amber `relogin` warning while
 the two disagree — and **nothing at all** while they agree, so it costs a panel

@@ -17,7 +17,7 @@ import {formatClock} from '../../duration.js';
 import {durationRow} from '../../prefsDuration.js';
 import {addTemplateEditor} from '../../prefsTemplate.js';
 import {
-    DEFAULT_DAILY_IDLE_RESET_HOURS,
+    normalizeNight,
     normalizeDayEnd,
     normalizePauseMinutes,
     MESSAGE_ANCHORS,
@@ -306,18 +306,6 @@ export function fillWidgetPreferences(context) {
     // --- Widget ---------------------------------------------------------
     const widget = new Adw.PreferencesGroup({title: 'Widget'});
     page.add(widget);
-    widget.add(durationRow({
-        title: 'End the day after',
-        subtitle: 'Time away from the keyboard that resets the daily counter; '
-            + 'switching the computer on always starts a new day',
-        seconds: (current.dailyResetHours ?? DEFAULT_DAILY_IDLE_RESET_HOURS) * 3600,
-        range: [0, 24 * 3600],
-        zeroLabel: 'Never',
-        onChange: value => {
-            current.dailyResetHours = value / 3600;
-            commit();
-        },
-    }));
     widget.add(spinRow(
         'Width',
         'Graph width in pixels',
@@ -369,6 +357,56 @@ export function fillWidgetPreferences(context) {
         step: 15 * 60,
         onChange: value => {
             current.dayEndMinutes = Math.round(value / 60);
+            commit();
+        },
+    }));
+
+    // --- The night ----------------------------------------------------------
+    const night = normalizeNight(current);
+    current.nightFromMinutes = night.fromMinutes;
+    current.nightUntilMinutes = night.untilMinutes;
+    current.nightSleepHours = night.sleepSeconds / 3600;
+    const nightGroup = new Adw.PreferencesGroup({
+        title: 'The night',
+        description: 'What starts a new working day on a machine that is never '
+            + 'switched off: a sleep of the length below, begun between these '
+            + 'two hours. A pause that begins after the morning hour changes '
+            + 'nothing, however long it lasts — and neither does a night of '
+            + 'shorter pauses.',
+    });
+    page.add(nightGroup);
+    nightGroup.add(durationRow({
+        title: 'Night from',
+        subtitle: 'Time of day, counted from midnight',
+        seconds: night.fromMinutes * 60,
+        range: [0, 24 * 60 * 60 - 60],
+        step: 15 * 60,
+        onChange: value => {
+            current.nightFromMinutes = Math.round(value / 60);
+            commit();
+        },
+    }));
+    nightGroup.add(durationRow({
+        title: 'Night until',
+        subtitle: 'Time of day; earlier than "night from" means the window '
+            + 'spans midnight',
+        seconds: night.untilMinutes * 60,
+        range: [0, 24 * 60 * 60 - 60],
+        step: 15 * 60,
+        onChange: value => {
+            current.nightUntilMinutes = Math.round(value / 60);
+            commit();
+        },
+    }));
+    nightGroup.add(durationRow({
+        title: 'Shortest sleep that ends the day',
+        subtitle: 'Switching the computer on always starts a new day, and so '
+            + 'does "Start a new day" in the right-click menu',
+        seconds: night.sleepSeconds,
+        range: [0, 12 * 3600],
+        zeroLabel: 'Never',
+        onChange: value => {
+            current.nightSleepHours = value / 3600;
             commit();
         },
     }));

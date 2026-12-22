@@ -92,11 +92,11 @@
   padding: 8px 0px;
 }
 
-/* Cloned tray/app indicators (`#extBtn`, see indicatorsDrawer.ts) are the one
-   case where EVERY icon is its own `.btn`: in a vertical strip that button
-   padding stacks on top of the icon's own and pushed neighbouring tray icons
-   44px apart, while the quick-settings icons in the same strip — all inside a
-   single button — sit 28px apart. Same rhythm for both: a 20px icon (matching
+/* Tray icons (`#extBtn`: app-notifications, and the indicator clones of
+   indicatorsDrawer.ts) are the one case where EVERY icon is its own `.btn`:
+   in a vertical strip that button padding stacks on top of the icon's own and
+   pushed neighbouring tray icons 44px apart, while the quick-settings icons in
+   the same strip — all inside a single button — sit 28px apart. Same rhythm for both: a 20px icon (matching
    the strip's width) with 4px of button padding around it. */
 #FloatingMiniPanel:vertical #extBtn {
   padding: 2px 0px;
@@ -301,4 +301,65 @@
    widgets that carry real information. */
 .version-status-stale {
   color: #ffb82e;
+}
+
+/* The panel's own alert mark (see alerts.ts). Coloured by severity and by
+   nothing else: a mark that is always the same colour stops saying which of
+   "something is missing" and "nothing works" the user is looking at. Amber is
+   the same warning colour the build indicator above uses; red is the colour the
+   agent-status dot already means "needs you now" with. `panel-alert-none` is
+   deliberately absent: that state hides the button. */
+.panel-alert-warning {
+  color: #ffb82e;
+}
+
+.panel-alert-error {
+  color: #f03333;
+}
+
+/* screen-keyboard: the floating keyboard. Keys keep one width, so switching
+   script or case never moves a key from under the pointer. */
+.gwp-screen-keyboard {
+  background-color: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 14px;
+  padding: 8px;
+  spacing: 6px;
+  color: #ffffff;
+}
+
+.gwp-screen-keyboard-row {
+  spacing: 6px;
+}
+
+.gwp-screen-keyboard-key {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.gwp-screen-keyboard-key:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.gwp-screen-keyboard-key:active,
+.gwp-screen-keyboard-key:checked {
+  background-color: rgba(53, 132, 228, 0.9);
+}
+
+.gwp-screen-keyboard-key-wide {
+  width: 64px;
+  font-size: 14px;
+}
+
+.gwp-screen-keyboard-key-space {
+  width: 338px;
+  font-size: 14px;
+}
+
+.gwp-screen-keyboard-icon {
+  icon-size: 18px;
 }
