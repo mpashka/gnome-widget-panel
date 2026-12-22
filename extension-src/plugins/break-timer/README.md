@@ -387,7 +387,7 @@ focus that pushModal saved.
 ## Persistence
 
 `breakTimerStore.ts` writes `{schema, bootId, savedAt, elapsed, dayStartedAt,
-dayEndSnoozedUntil, dayAnchorAt, absenceIdleSeconds, absenceAway}` to
+dayEndSnoozedUntil, dayAnchorAt, idleSeconds, absenceAway}` to
 `$XDG_STATE_HOME/gnome-widget-panel/break-timer.json` every 30 s and on
 `destroy()` (fire-and-forget — `destroy()` cannot await), all through async Gio.
 `restoreElapsed()` decides what survives: the daily counter only within the same
@@ -404,7 +404,7 @@ nothing is used, so the daily counter starts over.
 `dayAnchorAt` under the
 daily counter's rule — so a plugin rebuild (any `widgets` key write) neither
 re-raises an answered end-of-day window nor forgets the evening — and reports
-why a stored day that had begun was dropped (`reset: 'boot' | 'absence'`). The
+why a stored day that had begun was dropped (`reset: 'boot' | 'night'`).
 A day that `restoreDay()` finds ended gets its anchor by the same
 `nextDayAnchor()` rule as a reset seen by the tick (the graph passes its
 `_calendar()` in the restore context): the panel is rebuilt on every unlock, so
