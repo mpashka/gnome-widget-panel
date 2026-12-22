@@ -92,11 +92,11 @@
   padding: 8px 0px;
 }
 
-/* Cloned tray/app indicators (`#extBtn`, see indicatorsDrawer.ts) are the one
-   case where EVERY icon is its own `.btn`: in a vertical strip that button
-   padding stacks on top of the icon's own and pushed neighbouring tray icons
-   44px apart, while the quick-settings icons in the same strip — all inside a
-   single button — sit 28px apart. Same rhythm for both: a 20px icon (matching
+/* Tray icons (`#extBtn`: app-notifications, and the indicator clones of
+   indicatorsDrawer.ts) are the one case where EVERY icon is its own `.btn`:
+   in a vertical strip that button padding stacks on top of the icon's own and
+   pushed neighbouring tray icons 44px apart, while the quick-settings icons in
+   the same strip — all inside a single button — sit 28px apart. Same rhythm for both: a 20px icon (matching
    the strip's width) with 4px of button padding around it. */
 #FloatingMiniPanel:vertical #extBtn {
   padding: 2px 0px;

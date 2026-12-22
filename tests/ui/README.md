@@ -114,10 +114,11 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
 - `t-23-vertical-strip.sh` — what the VERTICAL strip does to widgets, from
   three bugs seen there: the break-timer graph now gets the strip's full
   thickness (its side margin swaps with the orientation) instead of 12 of 20px
-  with its daily bar clipped to a sliver, a cloned tray icon takes 26px of the
+  with its daily bar clipped to a sliver, a tray icon takes at most 32px of the
   strip instead of 44, and a cloned quick-settings label turns with the strip
   instead of ellipsizing to a bare `…` — all of it reverting cleanly when the
-  panel goes back to horizontal. Uses a fake `appindicator` role, since a
+  panel goes back to horizontal. The tray icon comes from a fake tray app
+  ([`sni-item.py`](sni-item.py)) registered with ubuntu-appindicators, since a
   headless session has no tray applications (`@tag:widget-break-timer`,
   `@tag:widget-app-notifications`, `@tag:widget-ubuntu-system-status`).
 - [`window-client.js`](window-client.js) — test client for `t-20`: opens one
@@ -187,10 +188,18 @@ Back to [tests](../index.md). Concept, options analysis and how-to:
 - `t-32-top-bar-monitors-changed.sh` — with `main-panel = hide` the GNOME top
   bar stays hidden across a monitor change, a taller bar (another scale) and a
   stray visibility update; a visible bar keeps its place (`@tag:main-panel`).
-- `t-33-late-tray-icon.sh` — an application indicator whose icon is set only
-  after the drawer looked (1.5s, as a slow AppIndicator proxy does) still shows
-  its icon, themed (`gicon`) and pixmap (`content`) alike, as exactly one copy,
-  vertical and horizontal (gwp-627).
+- `t-33-late-tray-icon.sh` — app-notifications as a StatusNotifierItem host,
+  against fake tray apps ([`sni-item.py`](sni-item.py)) registered with the
+  real ubuntu-appindicators watcher, vertical and horizontal: themed and pixmap
+  icons, an icon that arrives 1.5s late (`NewIcon`), a `Passive` item hidden, a
+  `NeedsAttention` item on its attention icon, exactly one button per item, a
+  vanished app's button gone, and left/middle/right click and scroll reaching
+  the item as `Activate`/`SecondaryActivate`/`ContextMenu`/`Scroll` (gwp-627).
+- `t-34-tray-after-unlock.sh` — with the top bar hidden (`main-panel = hide`),
+  disabling and re-enabling ubuntu-appindicators (what a screen lock does)
+  brings the tray icon back while the bar stays hidden, and the item's menu,
+  built for its hidden top-bar indicator, opens beside our button and is handed
+  back on close (gwp-627, `@tag:main-panel`).
 - `t-35-break-timer-disposed-from-c.sh` — the break-timer actor disposed the way
   Clutter does it from C (session exit, or a destroyed parent), which never
   reaches a JS `destroy()` override: its one-second tick must stop all the same,

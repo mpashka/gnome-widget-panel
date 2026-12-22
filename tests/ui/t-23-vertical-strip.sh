@@ -5,7 +5,7 @@
 #     margin never swapped with the orientation) and kept drawing its requested
 #     32x16, so the last of its stacked bars — the yellow daily one — fell off
 #     the edge and showed as a single pixel;
-#   * every cloned tray icon is its own `.btn`, whose vertical padding stacked
+#   * every tray icon is its own `.btn`, whose vertical padding stacked
 #     on the icon's own and pushed neighbouring app-notification icons 44px
 #     apart;
 #   * a cloned quick-settings label ("100%") needs 40px, so in the 20px strip
@@ -33,33 +33,23 @@ _ui_log "ok - the graph gets ${graph}px of the ${strip}px strip"
 # a narrower allocation scales the bars instead of pushing the last one off the
 # edge; that mapping is pinned by tests/panelRotation.test.mjs.
 
-# --- cloned tray icons are not pushed apart --------------------------------
-# A fake application indicator, since a headless session has no tray apps. The
-# drawer clones anything whose role starts with 'appindicator'.
-ui_eval "(async () => {
-    const PanelMenu = await import('resource:///org/gnome/shell/ui/panelMenu.js');
-    const button = new PanelMenu.Button(0.5, 'appindicator-fake');
-    button.add_child(new St.Icon({
-        icon_name: 'dialog-information-symbolic',
-        style_class: 'system-status-icon',
-    }));
-    Main.panel.addToStatusArea('appindicator-fake', button, 0, 'right');
-    return 'added';
-})()" >/dev/null || fail "could not add a fake application indicator"
-
-ui_wait_js "(() => {
-    const drawer = find(panel, x => x.name === 'IndicatorsDrawer');
-    return drawer && find(drawer, x => x.name === 'extBtn') !== null;
-})()" 15 || fail "the fake indicator was never cloned into the drawer"
-
-clone_height="$(ui_eval "(() => {
-    const drawer = find(panel, x => x.name === 'IndicatorsDrawer');
-    return find(drawer, x => x.name === 'extBtn').get_allocation_box().get_height();
-})()")"
-# 44px was the bug; the quick-settings icons in the same strip sit 28px apart.
-[[ "$clone_height" -le 32 ]] \
-    || fail "a cloned tray icon takes ${clone_height}px of the strip (was 44px, wanted <= 32)"
-_ui_log "ok - a cloned tray icon takes ${clone_height}px of the strip"
+# --- tray icons are not pushed apart ---------------------------------------
+# A fake tray app (a StatusNotifierItem), since a headless session has none;
+# ubuntu-appindicators is the watcher app-notifications reads it from.
+EXT=ubuntu-appindicators@ubuntu.com
+if [[ -d "/usr/share/gnome-shell/extensions/$EXT" ]]; then
+    ui_eval "(() => { Main.extensionManager.enableExtension('$EXT'); return 'on'; })()" >/dev/null
+    python3 -I "$(dirname -- "${BASH_SOURCE[0]}")/sni-item.py" Fake Active themed &
+    TRAY="plugin('app-notifications').get_children().find(b => b.accessible_name === 'Fake' && b.mapped)"
+    ui_wait_js "!!($TRAY)" 20 || fail "the fake tray app never got a button"
+    tray_height="$(ui_eval "($TRAY).get_allocation_box().get_height()")"
+    # 44px was the bug; the quick-settings icons in the same strip sit 28px apart.
+    [[ "$tray_height" -le 32 ]] \
+        || fail "a tray icon takes ${tray_height}px of the strip (was 44px, wanted <= 32)"
+    _ui_log "ok - a tray icon takes ${tray_height}px of the strip"
+else
+    _ui_log "skip - $EXT is not installed: no tray icon to measure"
+fi
 
 # --- a cloned quick-settings label reads down the strip ---------------------
 # The battery percentage is hidden in a headless session; show it, so the label

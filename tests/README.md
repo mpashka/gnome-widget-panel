@@ -110,6 +110,13 @@ Tests import the compiled output from `../extension/` (a build artifact), so the
   the size it asked for — the regression that clipped the break timer's daily
   bar to one pixel in a vertical strip) and the corners the left/right rotation
   maps that box onto (`@tag:ui`).
+- `sniPixmap.test.mjs` — the gi-free StatusNotifierItem helpers of the
+  app-notifications widget, from
+  [`../extension-src/plugins/app-notifications/sniPixmap.ts`](../extension-src/plugins/app-notifications/sniPixmap.ts):
+  reading the watcher's item entries in all three forms, the top-bar status-area
+  role, which icon an item shows (name before pixmap, the attention icon while
+  `NeedsAttention`), the pixmap size and the theme file picked for a size, and
+  the tooltip text (`@tag:widget-app-notifications`).
 - `props.test.mjs` — `definedProps` from
   [`../extension-src/props.ts`](../extension-src/props.ts): drops `undefined`-valued
   keys from a GObject initializer (regression for the cpu-load-monitor settings

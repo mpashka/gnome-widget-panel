@@ -157,9 +157,9 @@ widgets are optional — add them from preferences.
 - **Settings:** none.
 
 ### App Notifications — `app-notifications`
-- **Icon:** **dynamic** — shows each running app's own AppIndicator/tray icon.
-- **What it does:** displays application tray/AppIndicator icons in the panel.
-- **Interactions:** each icon keeps its app's own click/menu behaviour.
+- **Icon:** **dynamic** — each running app's own tray icon (StatusNotifierItem / AppIndicator); the attention icon while the app asks for attention.
+- **What it does:** shows the application tray icons in the panel, one button per app, and hides an app that marks itself passive. It reads them itself, so they show whether the GNOME top bar is visible or hidden. Needs the Ubuntu AppIndicators extension (the tray's watcher) enabled; without it nothing is shown.
+- **Interactions:** left click activates the app (opens its window), middle click is the app's secondary action, scrolling is passed to the app, right click opens the app's menu beside the icon. Hover shows the app's tooltip.
 - **Settings:** none.
 
 ### Keyboard Layout — `keyboard-layout`

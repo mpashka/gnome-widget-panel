@@ -235,8 +235,9 @@ const CtlActions = GObject.registerClass(
             // right-click ones — alignment lives in the preferences window.
             // While collapsed the drawer is hidden with every other widget, so
             // toggling it would silently change state the user cannot see.
+            // app-notifications is no longer a drawer (gwp-627): no toggle.
             if (state === 0 && !this._parent.isCollapsed())
-                this._parent._indsDrawer?.toggle();
+                this._parent._indsDrawer?.toggle?.();
         }
 
         // Right click

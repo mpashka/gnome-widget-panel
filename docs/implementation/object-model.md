@@ -223,10 +223,20 @@ stands (ux-principles `core.md`: a warning is shown only while it stands).
 
 ### `IndicatorsDrawer`
 
-Reusable wrapper for role-filtered clones of GNOME panel indicators. Used by:
+Reusable wrapper for role-filtered clones of GNOME panel indicators. Used by
+`keyboard-layout`. (`app-notifications` used it until gwp-627; clones of the
+top-bar tray icons stayed empty while the top bar was hidden.)
 
-- `keyboard-layout`;
-- `app-notifications`.
+### `app-notifications`
+
+Plugin-local objects: `AppNotifications` (the widget, an `St.BoxLayout` turned
+by `setPanelLayout`), one `SniItemButton` per tray item, and `SniHost` — a
+StatusNotifierItem host with no UI that follows the
+`org.kde.StatusNotifierWatcher` (ubuntu-appindicators) and reports items added,
+changed and removed. A button borrows the item's menu from its top-bar
+indicator while open and hands it back on close. Everything is released from
+the `destroy` signal. Design:
+[`../../extension-src/plugins/app-notifications/README.md`](../../extension-src/plugins/app-notifications/README.md).
 
 ### `cpu-load-monitor`
 

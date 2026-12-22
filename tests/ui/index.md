@@ -11,6 +11,7 @@ isolated headless GNOME Shell session (`npm run test:ui`). Back to
 - [`feature-debug.stub.sh`](feature-debug.stub.sh) — copy-paste boilerplate for throwaway feature-debug scripts (`local-*` copies are gitignored)
 - [`png-stats.js`](png-stats.js) — PNG pixel statistics (screenshot smoke plus local golden comparisons)
 - [`window-client.js`](window-client.js) — test client for `t-20`: opens one GTK window per title argument under a single application id; self-quits after two minutes
+- [`sni-item.py`](sni-item.py) — fake tray app for `t-23`, `t-33`, `t-34`: one StatusNotifierItem, themed or pixmap, optionally late, changing status, logging calls, serving a menu
 - [`text-entry-client.js`](text-entry-client.js) — test client for `t-28`: a GTK window with a focused entry that writes its text to a file on every change
 - [`t-01-panel-loads.sh`](t-01-panel-loads.sh) — panel loads, widgets in config order, no JS errors
 - [`t-02-orientation-live.sh`](t-02-orientation-live.sh) — `orientation` applies live, graphs rotate, the standing strip is as thick as the lying one is tall
@@ -33,7 +34,7 @@ isolated headless GNOME Shell session (`npm run test:ui`). Back to
 - [`t-20-app-windows.sh`](t-20-app-windows.sh) — the app-windows widget against three real GTK windows: the count badge, the title list and remainder, the focused row first, click activates
 - [`t-21-menu-search.sh`](t-21-menu-search.sh) — the gnome-menu search box against real applications: shown and untranslated names, no match, clearing back to browsing, stable size
 - [`t-22-menu-actions.sh`](t-22-menu-actions.sh) — the gnome-menu row actions: right-click inside the popup, the favorites half that applies, dismissal, "Edit Application…"
-- [`t-23-vertical-strip.sh`](t-23-vertical-strip.sh) — the vertical strip's three bugs: the break-timer graph's full thickness, a cloned tray icon's width, a turned quick-settings label
+- [`t-23-vertical-strip.sh`](t-23-vertical-strip.sh) — the vertical strip's three bugs: the break-timer graph's full thickness, a tray icon's height, a turned quick-settings label
 - [`t-24-day-end-window.sh`](t-24-day-end-window.sh) — the end-of-day window (#45): the clock raises it, it never steps aside, only a chosen time puts it away, *Start a new day* zeroes today
 - [`t-25-version-status.sh`](t-25-version-status.sh) — the version-status widget locates the build stamp beside the extension, raises and clears the relogin warning, hides when the two agree
 - [`t-26-ai-collector.sh`](t-26-ai-collector.sh) — the collector runs with no AI widget configured, the `ai-collector` setting stops and starts it live, both widgets say when it is off
@@ -43,7 +44,8 @@ isolated headless GNOME Shell session (`npm run test:ui`). Back to
 - [`t-30-tile-migration.sh`](t-30-tile-migration.sh) — the removed tile's Permanent mode is carried over once into `main-panel = hide`; other modes are left alone
 - [`t-31-idle-cost.sh`](t-31-idle-cost.sh) — what the panel may do while nothing happens: the pulse timer's lifetime and stepped opacity, kept dot actors, no needless repaint (gwp-231)
 - [`t-32-top-bar-monitors-changed.sh`](t-32-top-bar-monitors-changed.sh) — with `main-panel = hide` the top bar stays hidden across a monitor change, another scale and a stray update
-- [`t-33-late-tray-icon.sh`](t-33-late-tray-icon.sh) — an indicator whose icon arrives 1.5s late still shows it, themed and pixmap alike, as exactly one copy, vertical and horizontal (gwp-627)
+- [`t-33-late-tray-icon.sh`](t-33-late-tray-icon.sh) — the StatusNotifierItem host: themed, pixmap and late icons, Passive hidden, NeedsAttention, one button per item, clicks and scroll reach the item, vertical and horizontal (gwp-627)
+- [`t-34-tray-after-unlock.sh`](t-34-tray-after-unlock.sh) — with the top bar hidden, the tray icon survives ubuntu-appindicators being re-enabled (a screen unlock), and the item's menu opens beside our button (gwp-627)
 - [`t-35-break-timer-disposed-from-c.sh`](t-35-break-timer-disposed-from-c.sh) — the break-timer actor disposed the way Clutter does it from C stops its tick with no disposed-object warning (gwp-344)
 - [`t-36-snap-monitor.sh`](t-36-snap-monitor.sh) — on two monitors a snapped panel keeps to the monitor the user put it on, across a reload and a monitor change
 - [`t-37-preset-by-monitors.sh`](t-37-preset-by-monitors.sh) — the preset chosen for a monitor set comes on with it, unknown monitors keep the preset and show the question mark
